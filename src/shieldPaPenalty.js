@@ -1,7 +1,7 @@
 /**
  * PA-Erschwernis eines Schilds, das durch Leeren der Mutter-Aktion entstanden
- * ist (Schwert/S.R.A./L.H. → leer). Reine Anzeige auf dem Schild, der PA-Wert
- * im Heldenblock bleibt unverändert.
+ * ist (Schwert/S.R.A./L.H. → leer). Reine Anzeige: Pfeil auf dem Schild, Wert als
+ * Anzeige-Mod im Heldenblock (navAtPenalty.js). Nichts wird gespeichert.
  */
 import { marksFromChargeValue, normalizeKrDigit } from './krDigit.js'
 import {

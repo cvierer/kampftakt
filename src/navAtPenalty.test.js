@@ -25,6 +25,7 @@ import {
   navAtPenaltyMod,
   readAtPenaltyPaAt,
   readAtPenaltyZat,
+  shieldPaPenaltyMod,
   withNavAtPenalty,
 } from './navAtPenalty.js'
 
@@ -104,6 +105,61 @@ describe('navAtPenaltyMod', () => {
     const shown = withNavAtPenalty(meta, 'held', combat.current)
     expect(effectiveDeltaForField(shown, 'at', 14, 1, 6)).toBe(-6)
     expect(meta[HERO_EX_MODS]).toEqual([manualAt])
+  })
+})
+
+describe('shieldPaPenaltyMod', () => {
+  /* krAbw 0 = ein Schild, 1 = keins, 2 = zwei */
+  const converted = (extra = {}) =>
+    makeMeta({
+      krFirstSlotKind: 'uo',
+      krPrimaryVoidByAbwTransfer: true,
+      krAbw: 0,
+      ...extra,
+    })
+  const delta = (meta) => shieldPaPenaltyMod(meta, combat.current)?.delta ?? 0
+
+  it('gilt, sobald nur das erschwerte Schild uebrig ist', () => {
+    expect(delta(converted())).toBe(-4)
+    expect(delta(converted({ heroPaPenaltyAtPa: 2 }))).toBe(-2)
+    expect(delta({ krLhSecondActionLeft: true, krAbw: 0 })).toBe(-4)
+  })
+
+  it.each([
+    ['regulaeres Schild da', { krAbw: 2 }],
+    ['erschwertes gestempelt', { krAbw: 1, krConvertedShieldSpent: true }],
+    ['kein Schild', { krAbw: 1 }],
+    ['Zusatzparade geladen', { heroExtraParCount: 1, krParadeExtra: 0 }],
+    ['Wert 0', { heroPaPenaltyAtPa: 0 }],
+    ['laufende L.H.', { lhMax: 3, lhRemaining: 2 }],
+  ])('kein Mod: %s', (_name, extra) => {
+    expect(delta(converted(extra))).toBe(0)
+  })
+
+  it('gilt auch im fremden Zug, aber nur fuer SL und Besitzer', () => {
+    const other = { ...combat.current, currentItemId: 'gegner' }
+    const labels = (canEdit) =>
+      (withNavAtPenalty(converted(), 'held', other, canEdit)[HERO_EX_MODS] ?? []).map(
+        (m) => m.label
+      )
+    expect(labels(true)).toEqual(['PA \u21934'])
+    expect(labels(false)).toEqual([])
+  })
+
+  it('erscheint und verschwindet im Heldenblock', () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    mountHeroExpandBlock(container, {
+      itemId: 'held',
+      meta: makeMeta({ heroExPa: '10' }),
+      canEdit: true,
+    })
+    const sync = container[HERO_EXPAND_BODY_NAV_SYNC]
+    expect(container.textContent).not.toContain('PA \u21934')
+    sync(converted())
+    expect(container.textContent).toContain('PA \u21934')
+    sync(converted({ krAbw: 1, krConvertedShieldSpent: true }))
+    expect(container.textContent).not.toContain('PA \u21934')
   })
 })
 

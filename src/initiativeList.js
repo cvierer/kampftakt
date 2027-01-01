@@ -1,4 +1,4 @@
-﻿import OBR from '@owlbear-rodeo/sdk'
+import OBR from '@owlbear-rodeo/sdk'
 import { canEditSceneItem, isGmSync } from './editAccess.js'
 import {
   buildConvertListVisibilityCtx,
@@ -1817,7 +1817,7 @@ function appendZaoSwordPenalty(icon, trackerMeta, linkId, kind, canEdit) {
   icon.classList.add('init-kr-primary-main__icon--at-penalty')
   const badge = document.createElement('span')
   badge.className = 'init-kr-primary-at-penalty'
-  badge.textContent = `\u2193${value}`
+  badge.textContent = '\u2193'
   icon.appendChild(badge)
 }
 
@@ -3133,7 +3133,7 @@ function appendKrAbwSplitCell(
     )
     const badge = document.createElement('span')
     badge.className = 'init-kr-abw-shield__pa-penalty'
-    badge.textContent = `\u2193${paPenalty}`
+    badge.textContent = '\u2193'
     blueShields[blueShields.length - 1]?.appendChild(badge)
   }
   const splitLeft = abwSplitRemaining(trackerMeta)

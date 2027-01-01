@@ -154,8 +154,8 @@ afterEach(() => {
 
 describe('PA-Erschwernis in der Liste', () => {
   it.each([
-    [undefined, '\u21934'],
-    [2, '\u21932'],
+    [undefined, '\u2193'],
+    [2, '\u2193'],
     [0, null],
   ])('Einstellung %s zeigt %s auf dem Schild', async (setting, expected) => {
     const { TRACKER_ITEM_META_KEY } = await import('./participants.js')
@@ -236,11 +236,11 @@ describe('Sichtbarkeit und Schwert am 2.AO', () => {
   })
 
   it('Schwert im 2.AO zeigt Standard 4, nicht am Mutterobjekt', async () => {
-    expect(swordBadges(await render(zao()))).toEqual(['\u21934'])
+    expect(swordBadges(await render(zao()))).toEqual(['\u2193'])
   })
 
   it('nutzt die Einstellung PA-AT', async () => {
-    expect(swordBadges(await render(zao({ heroAtPenaltyPaAt: 2 })))).toEqual(['\u21932'])
+    expect(swordBadges(await render(zao({ heroAtPenaltyPaAt: 2 })))).toEqual(['\u2193'])
   })
 
   it.each([
@@ -251,8 +251,8 @@ describe('Sichtbarkeit und Schwert am 2.AO', () => {
   })
 
   it.each([
-    [undefined, ['\u21939']],
-    [5, ['\u21935']],
+    [undefined, ['\u2193']],
+    [5, ['\u2193']],
     [0, []],
   ])('Zusatz-AT mit Einstellung %s', async (setting, expected) => {
     const meta = zao(

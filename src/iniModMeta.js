@@ -2072,7 +2072,8 @@ export function mountHeroExpandBlock(
     const modMeta = withNavAtPenalty(
       metaForMods ?? latestModsMeta,
       itemId,
-      getCombat()
+      getCombat(),
+      canEdit
     )
     const leMalusForPop = computeLeThresholdMalus()
     const modSum = buildLePopoverModSummary(zoneUiMid, leMalusForPop, {
@@ -3298,8 +3299,8 @@ export function mountHeroExpandBlock(
     syncModToggleUiFromMeta(storedMeta)
     const c = getCombat()
     /* Anzeige-Meta inkl. Navigations-Erschwernis; wird nie gespeichert. */
-    const modMeta = withNavAtPenalty(storedMeta, itemId, c)
-    lastNavAtSig = navAtPenaltySignature(storedMeta, itemId, c)
+    const modMeta = withNavAtPenalty(storedMeta, itemId, c, canEdit)
+    lastNavAtSig = navAtPenaltySignature(storedMeta, itemId, c, canEdit)
     lastModValueSig = modValueSignature(storedMeta)
     const round =
       c?.started && Number.isFinite(Number(c.round)) ? Number(c.round) : null
@@ -5063,7 +5064,12 @@ export function mountHeroExpandBlock(
     if (freshMeta) {
       latestModsMeta = mergeNavAtPenaltySource(latestModsMeta, freshMeta)
     }
-    const sig = navAtPenaltySignature(latestModsMeta, itemId, getCombat())
+    const sig = navAtPenaltySignature(
+      latestModsMeta,
+      itemId,
+      getCombat(),
+      canEdit
+    )
     if (sig !== lastNavAtSig || modValueSignature(latestModsMeta) !== lastModValueSig) {
       renderModBadgesAndStrip(latestModsMeta)
     }
