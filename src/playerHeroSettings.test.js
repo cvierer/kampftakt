@@ -182,12 +182,12 @@ describe('Zusatzparade und Ansage-Regel', () => {
     radio(panel, value).dispatchEvent(new Event('change'))
   }
 
-  it('Standard: keine Parade, nur Beginn und Ende', () => {
+  it('Standard: keine Parade, nur Rundenbeginn', () => {
     const { q, panel } = mount()
     expect(q('par').checked).toBe(false)
     expect(radio(panel, 'none').checked).toBe(true)
     expect(radio(panel, 'none').parentElement.textContent.trim()).toBe(
-      'Nur bei Beginn und Ende der Kampfrunde'
+      'Nur bei Beginn der Kampfrunde'
     )
   })
 

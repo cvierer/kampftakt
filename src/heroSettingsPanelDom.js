@@ -169,12 +169,12 @@ export function buildHeroSettingsPanelHtml() {
         </div>
         <div class="kset-group">
           <h3 class="kset-group__title">Umwandlung</h3>
-          <p class="kampf-settings-panel__microhint" title="Greifen nur, wenn das Schloss in der Liste auf Automatik steht und die Navigation nicht am Beginn/Ende der Kampfrunde ist. Nur eine der Regeln oder keine.">Nur bei Schloss „Automatik“, außerhalb KR-Beginn/-Ende.</p>
+          <p class="kampf-settings-panel__microhint" title="Greifen nur, wenn das Schloss in der Liste auf Automatik steht und die Navigation nicht am Beginn der Kampfrunde ist. Nur eine der Regeln oder keine.">Nur bei Schloss „Automatik“, außerhalb des KR-Beginns.</p>
           <fieldset class="kampf-settings-convert-announce" data-kampf-hero-convert-announce>
             <legend class="kampf-settings-convert-announce__legend">Ansage-Regel</legend>
             <label class="kampf-settings-radio-label">
               <input type="radio" name="kampf-hero-convert-announce" value="none" />
-              <span><strong>Nur bei Beginn und Ende der Kampfrunde</strong></span>
+              <span><strong>Nur bei Beginn der Kampfrunde</strong></span>
             </label>
             <label class="kampf-settings-radio-label" title="Solange die globale Kampf-Navigation noch nicht den Mutter-Zug dieses Helden verlassen hat (einschließlich seiner 2.-Aktionszeilen mit gleicher INI), darf der Spieler die Umwandlungs-Pfeile nutzen.">
               <input type="radio" name="kampf-hero-convert-announce" value="firstPhase" />

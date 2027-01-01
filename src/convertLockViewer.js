@@ -22,7 +22,7 @@ export function isHeroConvertAnytimeMode(m) {
  * - Schloss „geschlossen“: nie erlaubt.
  * - Schloss „Automatik“:
  *   - Heldenmodus „Gesamte Kampfrunde“ (inkl. Legacy `convertAnytimeEnabled`) → erlaubt.
- *   - Navigation steht auf Beginn/Ende der Kampfrunde → erlaubt.
+ *   - Navigation steht auf Beginn der Kampfrunde → erlaubt.
  *   - Sonst greifen die Helden-Ansageoptionen:
  *     · `convertAllowEntireRound` → erlaubt (gesamte KR).
  *     · `convertAllowFirstPhase`  → erlaubt bis einschließlich Mutter-Zug in der
@@ -82,10 +82,10 @@ export function isHeroConvertWindowOpen(
   options = null
 ) {
   if (isHeroConvertAnytimeMode(trackerMeta)) return true
-  const atRoundBoundary =
+  const atRoundStart =
     !rowActivePhaseLinkId &&
-    (rowActiveId === ROUND_START_STEP_ID || rowActiveId === ROUND_END_STEP_ID)
-  if (atRoundBoundary) return true
+    rowActiveId === ROUND_START_STEP_ID
+  if (atRoundStart) return true
   if (!trackerMeta || typeof trackerMeta !== 'object') return false
   if (trackerMeta.convertAllowEntireRound) return true
   if (trackerMeta.convertAllowFirstPhase) {

@@ -1329,7 +1329,7 @@ function convertLockTitleFor(state) {
     return 'Umwandlungs-Schloss: OFFEN — alle Spieler dürfen an ihren Helden umwandeln. Klick: → Automatik.'
   }
   if (state === 'auto') {
-    return 'Umwandlungs-Schloss: AUTOMATIK — am Beginn/Ende der Kampfrunde dürfen alle Spieler umwandeln; sonst gilt die jeweilige Helden-Einstellung. Klick: → geschlossen.'
+    return 'Umwandlungs-Schloss: AUTOMATIK — am Beginn der Kampfrunde dürfen alle Spieler umwandeln; sonst gilt die jeweilige Helden-Einstellung. Klick: → geschlossen.'
   }
   return 'Umwandlungs-Schloss: GESCHLOSSEN — Spieler dürfen die Umwandlungs-Pfeile nicht nutzen. Klick: → offen.'
 }

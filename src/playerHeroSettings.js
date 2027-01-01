@@ -86,7 +86,7 @@ export function buildPlayerHeroSettingsPageHtml() {
             <legend class="kampf-settings-convert-announce__legend">Ansage-Regel: Bis wann kann der Held Aktionen und Reaktionen umwandeln?</legend>
             <label class="kampf-settings-radio-label">
               <input type="radio" name="kampf-player-convert" value="none" />
-              <span><strong>Nur bei Beginn und Ende der Kampfrunde</strong></span>
+              <span><strong>Nur bei Beginn der Kampfrunde</strong></span>
             </label>
             <label class="kampf-settings-radio-label">
               <input type="radio" name="kampf-player-convert" value="firstPhase" />

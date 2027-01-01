@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { ROUND_END_STEP_ID } from './combatStepIds.js'
 import { ROUND_START_STEP_ID } from './phaseLinks.js'
 
 vi.mock('./editAccess.js', () => ({
@@ -84,6 +85,16 @@ describe('isHeroConvertAllowedForViewer', () => {
     expect(
       isHeroConvertAllowedForViewer({ initiative: 10 }, 'hero-1', 'phase-link', 5)
     ).toBe(true)
+  })
+
+  it.each([
+    [{ initiative: 10 }, 'round-start', true],
+    [{ initiative: 10 }, 'round-end', false],
+    [{ initiative: 10, convertAllowFirstPhase: true }, 'round-start', true],
+    [{ initiative: 10, convertAllowEntireRound: true }, 'round-end', true],
+  ])('Automatik: %o an %s → %s', (meta, step, allowed) => {
+    const id = step === 'round-start' ? ROUND_START_STEP_ID : ROUND_END_STEP_ID
+    expect(isHeroConvertAllowedForViewer(meta, id, null, 0)).toBe(allowed)
   })
 
   it('Schloss offen: Spieler erlaubt', () => {

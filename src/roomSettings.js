@@ -45,7 +45,7 @@ function defaultSettings() {
     /**
      * Globaler Schloss-Zustand für die Umwandlungs-Pfeile (nur SL setzbar).
      * - 'open':   Alle Spieler dürfen umwandeln, solange sie Owner sind.
-     * - 'auto':   Spieler dürfen am Beginn/Ende der Kampfrunde immer umwandeln;
+     * - 'auto':   Spieler dürfen am Beginn der Kampfrunde immer umwandeln;
      *             dazwischen entscheidet die jeweilige Helden-Einstellung
      *             (`convertAllowFirstPhase` / `convertAllowEntireRound`).
      * - 'closed': Spieler dürfen die Umwandlungs-Pfeile nicht mehr nutzen.
