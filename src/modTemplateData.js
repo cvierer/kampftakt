@@ -38,6 +38,5 @@ export const MOD_TEMPLATES = [
   tpl('Lage', 'In Überzahl', values(1, 0, 0)),
   tpl('Lage', 'Von hinten angegriffen', values(0, '=0', '=0'), 'Angreifer: AT +5.', 'Von hinten'),
 
-  tpl('Sonstiges', 'Falsche Hand', values(-9, -9, 0)),
   tpl('Sonstiges', 'Wehrlos', values('=0', '=0', '=0', '=0'), 'Angreifer: AT +8.'),
 ]

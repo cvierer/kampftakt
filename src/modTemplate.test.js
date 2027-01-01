@@ -44,8 +44,8 @@ describe('Mod-Vorlagen', () => {
     }
   })
 
-  it('enthält 10 Vorlagen mit erwarteten Werten', () => {
-    expect(MOD_TEMPLATES).toHaveLength(10)
+  it('enthält 9 Vorlagen mit erwarteten Werten', () => {
+    expect(MOD_TEMPLATES).toHaveLength(9)
     const values = (name) =>
       Object.fromEntries(
         byName(name).rows.map((r) => [r.field, r.absolute ? `=${r.delta}` : r.delta])
@@ -58,7 +58,6 @@ describe('Mod-Vorlagen', () => {
     expect(values('Gegen 2 Gegner')).toEqual({ pa: -1, a: -1 })
     expect(values('In Überzahl')).toEqual({ at: 1 })
     expect(values('Von hinten')).toEqual({ pa: '=0', a: '=0' })
-    expect(values('Falsche Hand')).toEqual({ at: -9, pa: -9 })
     expect(values('Wehrlos')).toEqual({ at: '=0', pa: '=0', a: '=0', fk: '=0' })
   })
 
