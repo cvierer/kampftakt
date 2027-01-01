@@ -1,6 +1,6 @@
 import OBR from '@owlbear-rodeo/sdk'
 import { assetUrl } from './assetUrl.js'
-import { canEditSceneItem, isEditAccessReady } from './editAccess.js'
+import { canEditSceneItem, isEditAccessReady, isGmSync } from './editAccess.js'
 import { DEFAULT_TRACKER_KR_COUNTERS } from './krCounters.js'
 
 const ID = 'kampftakt.tracker'
@@ -72,6 +72,7 @@ export function setupContextMenu() {
         icon: assetUrl('add.svg'),
         label: 'Zum Kampf hinzufügen',
         filter: {
+          roles: ['GM'],
           every: [
             { key: 'layer', value: 'CHARACTER' },
             { key: ['metadata', `${ID}/metadata`], value: undefined },
@@ -82,12 +83,13 @@ export function setupContextMenu() {
         icon: assetUrl('remove.svg'),
         label: 'Vom Kampf entfernen',
         filter: {
+          roles: ['GM'],
           every: [{ key: 'layer', value: 'CHARACTER' }],
         },
       },
     ],
     onClick(context) {
-      if (!isEditAccessReady()) return
+      if (!isEditAccessReady() || !isGmSync()) return
       const allowed = context.items.filter(canEditSceneItem)
       if (allowed.length === 0) return
       const addToInitiative = allowed.every(

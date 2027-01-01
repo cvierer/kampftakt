@@ -7607,7 +7607,7 @@ select.init-row-extra-select {
   transform: translate(-50%, -50%);
   color: #fff;
   font-weight: 800;
-  font-size: calc(0.46rem * var(--init-ui-scale));
+  font-size: calc(0.62rem * var(--init-ui-scale));
   line-height: 1;
   white-space: nowrap;
   pointer-events: none;
@@ -7641,7 +7641,7 @@ select.init-row-extra-select {
 /* Nebeneinander stehende Schilde sind kleiner. */
 .init-kr-abw-split-shell:not([data-shield-count='1'])
   .init-kr-abw-shield__pa-penalty {
-  font-size: calc(0.4rem * var(--init-ui-scale));
+  font-size: calc(0.52rem * var(--init-ui-scale));
 }
 
 .init-kr-abw-shield__count {
@@ -10630,7 +10630,7 @@ select.init-row-extra-select {
   transform: translate(-50%, -50%);
   color: #fff;
   font-weight: 800;
-  font-size: calc(0.46rem * var(--init-ui-scale));
+  font-size: calc(0.62rem * var(--init-ui-scale));
   line-height: 1;
   white-space: nowrap;
   pointer-events: none;
