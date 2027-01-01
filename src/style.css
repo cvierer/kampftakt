@@ -10668,3 +10668,8 @@ select.init-row-extra-select {
 .init-row-main > .init-row-ini-pending:disabled {
   cursor: help;
 }
+.init-hero-ex__micro.init-hero-ex__micro--invalid {
+  outline: 2px solid #d32f2f;
+  outline-offset: -2px;
+  background: rgba(211, 47, 47, 0.18) !important;
+}

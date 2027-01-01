@@ -83,6 +83,20 @@ describe('mountHeroExpandBlock (smoke)', () => {
     expect(container.querySelector('input[title^="Ini-Basis"]').value).toBe('5')
   })
 
+  it('markiert unlesbare INI-Eingaben schon beim Tippen', () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const meta = makeMeta({ heroExIb: '12abc', heroExBe: '0', heroExW6: '4' })
+    mountHeroExpandBlock(container, { itemId: 'item-5', meta, canEdit: true })
+
+    const ib = container.querySelector('input[title^="IB:"]')
+    expect(ib.classList.contains('init-hero-ex__micro--invalid')).toBe(true)
+    ib.value = '12'
+    ib.dispatchEvent(new Event('input'))
+    expect(ib.classList.contains('init-hero-ex__micro--invalid')).toBe(false)
+    expect(ib.title.startsWith('Ini-Basis')).toBe(true)
+  })
+
   it('ist robust gegen leere Meta', () => {
     const container = document.createElement('div')
     document.body.appendChild(container)

@@ -3,6 +3,8 @@
  * beim erneuten „Weiter“ darf deshalb weder noch einmal gestempelt noch eine
  * schon begonnene Runde erneut aufgefüllt werden. Liegt lokal bei der SL.
  */
+import { readRoomLocal, writeRoomLocal } from './roomLocalStorage.js'
+
 const STORAGE_KEY = 'vierp_nav_progress_v1'
 
 const stepKey = (c) =>
@@ -10,7 +12,7 @@ const stepKey = (c) =>
 
 function read() {
   try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')
+    const raw = JSON.parse(readRoomLocal(STORAGE_KEY) || '{}')
     return {
       round: Number(raw.round) || 0,
       done: Array.isArray(raw.done) ? raw.done : [],
@@ -22,7 +24,7 @@ function read() {
 
 function write(progress) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(progress))
+    writeRoomLocal(STORAGE_KEY, JSON.stringify(progress))
   } catch {
     /* ohne Speicher wie beim ersten Durchlauf */
   }

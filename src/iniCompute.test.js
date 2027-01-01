@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   applyIbBeModsForIniCompute,
   computeIniFromIbBeW6,
+  iniInputError,
 } from './iniCompute.js'
 
 describe('computeIniFromIbBeW6', () => {
@@ -40,5 +41,27 @@ describe('applyIbBeModsForIniCompute', () => {
     )
     expect(ib).toBe('10')
     expect(be).toBe('1')
+  })
+})
+
+describe('Eingabeprüfung', () => {
+  it.each(['12,5', '12abc', '+12'])('IB %s: Fehler und keine INI', (ib) => {
+    expect(iniInputError('ib', ib)).not.toBeNull()
+    expect(computeIniFromIbBeW6(ib, '0', '3')).toBeNull()
+  })
+
+  it('unvollständiger Wurf ergibt keine INI', () => {
+    expect(computeIniFromIbBeW6('12', '0', '1+')).toBeNull()
+  })
+
+  it('Wurf außerhalb 1-6: Hinweis, aber gerechnet', () => {
+    expect(iniInputError('w6', '9')).not.toBeNull()
+    expect(computeIniFromIbBeW6('12', '0', '9')).toBe(21)
+  })
+
+  it('gültige und leere Eingaben ohne Hinweis', () => {
+    for (const [field, raw] of [['ib', '12+3'], ['be', '1,5'], ['w6', '3+4'], ['w6', '']]) {
+      expect(iniInputError(field, raw)).toBeNull()
+    }
   })
 })

@@ -1,3 +1,27 @@
+const IB_PATTERN = /^-?\d+(\s*\+\s*-?\d+)?$/
+const BE_PATTERN = /^-?\d+([.,]\d+)?$/
+const W6_PATTERN = /^-?\d+([.,]\d+)?(\s*\+\s*-?\d+([.,]\d+)?)*$/
+
+/**
+ * Hinweis zu einer Eingabe im INI-Rechner; leer ist kein Fehler.
+ *
+ * @param {'ib' | 'be' | 'w6'} field
+ * @returns {string | null}
+ */
+export function iniInputError(field, raw) {
+  const t = String(raw ?? '').trim()
+  if (t === '') return null
+  if (field === 'ib') {
+    return IB_PATTERN.test(t) ? null : 'IB: ganze Zahl, z. B. 12 oder 12+3'
+  }
+  if (field === 'be') {
+    return BE_PATTERN.test(t) ? null : 'BE: Zahl, z. B. 2 oder 1,5'
+  }
+  if (!W6_PATTERN.test(t)) return 'W6: Wurf, z. B. 4 oder 3+4'
+  const inRange = t.split('+').every((p) => /^\s*[1-6]\s*$/.test(p))
+  return inRange ? null : 'W6: ein Wurf liegt zwischen 1 und 6'
+}
+
 /**
  * INI-Wert aus IB − BE + W6 (IB als Zahl oder „a+b“; W6 bei „1+2“ summiert).
  * @returns {number | null}
@@ -7,6 +31,10 @@ export function computeIniFromIbBeW6(ibRaw, beRaw, w6Raw) {
   const beT = String(beRaw ?? '').trim()
   const w6T = String(w6Raw ?? '').trim()
   if (ibT === '' || beT === '' || w6T === '') return null
+  /* Unlesbares nicht erraten; ein W6 außer 1–6 wird nur markiert. */
+  if (!IB_PATTERN.test(ibT) || !BE_PATTERN.test(beT) || !W6_PATTERN.test(w6T)) {
+    return null
+  }
 
   let ibNum = NaN
   const mPlus = ibT.match(/^(-?\d+)\s*\+\s*(-?\d+)\s*$/)

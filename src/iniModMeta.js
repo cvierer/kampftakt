@@ -147,6 +147,7 @@ import { syncDerivedRecalcDeltasForItem } from './heroDerivedRecalcSync.js'
 import { patchHeroExpandMeta } from './trackerWrites.js'
 import { keepInputTextFitting } from './fitInputText.js'
 import { createHeroExpandPersistController } from './heroExpandPersist.js'
+import { iniInputError } from './iniCompute.js'
 import { HERO_TEMPLATES } from './heroTemplates.js'
 import { buildModBadgeLongSummary } from './heroExpandModGrid.js'
 import {
@@ -5254,7 +5255,19 @@ export function mountHeroExpandBlock(
     }
   }
 
+  /** Unlesbare Werte im INI-Rechner rot markieren, Grund als Tooltip. */
+  const markIniInputErrors = () => {
+    for (const [field, inp] of [['ib', ibInp], ['be', beInp], ['w6', w6Inp]]) {
+      const error = iniInputError(field, inp.value)
+      inp.dataset.title ??= inp.title
+      inp.title = error ?? inp.dataset.title
+      inp.classList.toggle('init-hero-ex__micro--invalid', error !== null)
+      inp.setAttribute('aria-invalid', String(error !== null))
+    }
+  }
+
   const refreshDerivedUiFromInputs = (metaForVisuals) => {
+    markIniInputErrors()
     scheduleGaugeRefresh()
     syncLeMaxInputVisibility()
     applyUnfaehigVisualOverlay(metaForVisuals)
@@ -5844,6 +5857,7 @@ export function mountHeroExpandBlock(
       /* Sofort als ungespeichert markieren und debounced schreiben — sonst
          gehen IB/BE/W6 verloren, bis der Block verlassen oder Wunden geklickt werden. */
       schedulePersistHeroExpand(gather())
+      markIniInputErrors()
       // Sofort: Malus-Hervorhebung an aktuellen LE/Wunden-Werten (ohne auf
       // die 4s-Debounce von syncLeThreshold / Popover zu warten).
       refreshComputedPenaltyHighlights()

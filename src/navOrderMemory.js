@@ -5,6 +5,7 @@
  */
 import OBR from '@owlbear-rodeo/sdk'
 import { TRACKER_ITEM_META_KEY } from './participants.js'
+import { readRoomLocal, writeRoomLocal } from './roomLocalStorage.js'
 
 /* Im Browser der Spielleitung, damit die Reihenfolge das Neuladen übersteht. */
 const STORAGE_KEY = 'kampftakt_nav_order_v1'
@@ -14,8 +15,7 @@ let memory = null
 function store(next) {
   memory = next
   try {
-    if (next) localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-    else localStorage.removeItem(STORAGE_KEY)
+    writeRoomLocal(STORAGE_KEY, next ? JSON.stringify(next) : null)
   } catch {
     /* ohne Speicher gilt nur der Stand dieser Sitzung */
   }
@@ -24,7 +24,7 @@ function store(next) {
 function recall() {
   if (memory) return memory
   try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null')
+    const raw = JSON.parse(readRoomLocal(STORAGE_KEY) || 'null')
     return Array.isArray(raw?.keys) ? raw : null
   } catch {
     return null
