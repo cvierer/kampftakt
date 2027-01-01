@@ -21,6 +21,7 @@ import {
 } from './heroTemplates.js'
 import { HZ_KAMPFNOTIZ, hzRsKey } from './hitZoneMeta.js'
 import { computeIniFromIbBeW6 } from './iniCompute.js'
+import { markIniCalcBase } from './iniPending.js'
 import { applyIniNegativePoolShiftForMetaMutation } from './krCounters.js'
 import { applyIniLockCharges, isHeroIniBelowZero } from './krIniLock.js'
 import { ensureZaoRootsForIni } from './krZaoRootEnsure.js'
@@ -143,6 +144,7 @@ export function fillEmptyInitiative(m) {
   const wasBelow = isHeroIniBelowZero(m)
   const combat = getCombat()
   m.initiative = String(Math.round(ini))
+  markIniCalcBase(m)
   applyIniLockCharges(m)
   if (combat.started) {
     applyIniNegativePoolShiftForMetaMutation(m, wasBelow, isHeroIniBelowZero(m))

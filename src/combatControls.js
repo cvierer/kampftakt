@@ -39,6 +39,7 @@ import {
 } from './combatRoundNav.js'
 import { askYesNo, isConfirmDialogOpen } from './confirmDialog.js'
 import { resetHeroModsForCombat } from './heroModCombat.js'
+import { applyAllPendingIni } from './iniPending.js'
 import {
   clearNavProgress,
   markRoundStarted,
@@ -256,6 +257,11 @@ export async function setupCombatControls(root) {
     } catch {
       /* ignore */
     }
+    try {
+      await applyAllPendingIni(1)
+    } catch {
+      /* ignore */
+    }
     clearCombatStartHeroSessionVisuals()
     clearCombatLog()
     const freshSteps = await combatTurnSteps()
@@ -331,6 +337,11 @@ export async function setupCombatControls(root) {
       if (revisit) return
       markRoundStarted(targetRound)
       await resetAllKrCountersInScene({ targetRound })
+      try {
+        await applyAllPendingIni(targetRound)
+      } catch {
+        /* ignore */
+      }
       // KR-Beginn-Hook: temporaere n.A.-Objekte fuer Tokens anlegen, deren
       // L.H. in dieser KR endet (siehe applyLhKrStartObjects). Stille
       // Fehler akzeptieren, damit ein Hick im Tracker nicht die Navigation

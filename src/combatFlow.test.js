@@ -437,3 +437,24 @@ describe('Zusatzaktion und L.H.', () => {
     expect(stamps().some((e) => e.paradeExtra)).toBe(false)
   })
 })
+
+describe('Offene INI-Änderung', () => {
+  it('wird erst zu Beginn der nächsten Kampfrunde verrechnet', async () => {
+    await startFighters(four)
+    Object.assign(meta('A'), { heroExIb: '11', heroExBe: '4', heroExW6: '4', iniCalcBase: 13 })
+    await step('next')
+    expect(meta('A').initiative).toBe('15')
+    for (let i = 0; i < 20 && getCombat().round < 2; i++) await step('next')
+    expect(getCombat().round).toBe(2)
+    expect(meta('A').initiative).toBe('13')
+    expect(meta('A').iniCalcBase).toBe(11)
+  })
+
+  it('aus der Zeit vor dem Kampf wird beim Kampfstart verrechnet', async () => {
+    await startFighters(four)
+    await patchCombat({ started: false, round: 1, currentItemId: null, currentPhaseLinkId: null })
+    Object.assign(meta('A'), { heroExIb: '11', heroExBe: '4', heroExW6: '4', iniCalcBase: 13 })
+    await step('toggle')
+    expect(meta('A').initiative).toBe('13')
+  })
+})

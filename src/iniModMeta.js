@@ -54,7 +54,7 @@ import {
   updateLastSafeLeIfSafe,
 } from './heroAutoMods.js'
 import { applyHitZoneStrikeFromSpTz } from './hitZoneStrike.js'
-import { applyIbBeModsForIniCompute, computeIniFromIbBeW6 } from './iniCompute.js'
+import { calculatedIni, markIniCalcBase } from './iniPending.js'
 import { mutedHeroColor, readHeroBgColor } from './heroColors.js'
 import { readOwnerIniReferenceForMods } from './ownerIniReference.js'
 import {
@@ -312,6 +312,7 @@ async function writeItemInitiative(itemId, iniStr) {
         if (c.started) rebaseLhCounterForIniChange(m, c.round, iniStr)
       }
       m.initiative = iniStr
+      markIniCalcBase(m)
       applyIniLockCharges(m)
       if (getCombat().started) {
         applyIniNegativePoolShiftForMetaMutation(
@@ -358,37 +359,13 @@ export async function bulkApplyIniFromIbBeW6ForTrackedParticipants(items) {
     getIniTieOrder(),
     getManualIniTieOverridePairs()
   )
-  const combat = getCombat()
-  const round =
-    combat?.started && Number.isFinite(Number(combat.round))
-      ? Number(combat.round)
-      : null
-  const navIni = readNavIniForModPatch()
   /** @type {{ id: string, iniStr: string }[]} */
   const updates = []
   for (const row of rows) {
-    const item = items.find((i) => i.id === row.id)
-    const meta = item?.metadata?.[TRACKER_ITEM_META_KEY]
-    if (!item || !meta) continue
-    const snap = readHeroExpandSnapshot(meta)
-    const ownerIni = readOwnerIniReferenceForMods(meta)
-    const ibBase = String(snap.ib ?? '').trim()
-    const beBase = String(snap.be ?? '').trim()
-    if (ibBase === '' || beBase === '' || String(snap.w6 ?? '').trim() === '') {
-      continue
-    }
-    const { ib: ibEff, be: beEff } = applyIbBeModsForIniCompute(
-      meta,
-      ibBase,
-      beBase,
-      ownerIni,
-      round,
-      navIni,
-      effectiveAdjustmentForField
-    )
-    const n = computeIniFromIbBeW6(ibEff, beEff, snap.w6)
+    const meta = items.find((i) => i.id === row.id)?.metadata?.[TRACKER_ITEM_META_KEY]
+    const n = meta ? calculatedIni(meta) : null
     if (n === null) continue
-    updates.push({ id: row.id, iniStr: String(Math.round(n)) })
+    updates.push({ id: row.id, iniStr: String(n) })
   }
   if (updates.length === 0) return 0
   const iniById = new Map(updates.map((u) => [u.id, u.iniStr]))
@@ -405,6 +382,7 @@ export async function bulkApplyIniFromIbBeW6ForTrackedParticipants(items) {
         if (c.started) rebaseLhCounterForIniChange(m, c.round, iniStr)
       }
       m.initiative = iniStr
+      markIniCalcBase(m)
       applyIniLockCharges(m)
       if (getCombat().started) {
         applyIniNegativePoolShiftForMetaMutation(

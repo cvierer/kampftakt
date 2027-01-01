@@ -287,6 +287,7 @@ import {
   registerLhCommitRenderFlush,
 } from './lhEngine.js'
 import { runAfterCombatUpdates } from './combatLifecycle.js'
+import { markIniCalcBase, syncIniPendingMarks } from './iniPending.js'
 import { sceneHasLhContext } from './lhFeature.js'
 import { sceneHasHeroExMods } from './heroExFeature.js'
 import { navRenderCtx } from './initiativeListNavContext.js'
@@ -5605,6 +5606,7 @@ export function setupInitiativeList(element, { onListChange } = {}) {
                 }
               }
               m.initiative = proposedStr
+              markIniCalcBase(m)
               applyIniLockCharges(m)
               if (getCombat().started) {
                 applyIniNegativePoolShiftForMetaMutation(
@@ -7939,6 +7941,7 @@ export function setupInitiativeList(element, { onListChange } = {}) {
                 }
               }
               m.initiative = persistStr
+              markIniCalcBase(m)
               applyIniLockCharges(m)
               if (getCombat().started) {
                 applyIniNegativePoolShiftForMetaMutation(
@@ -8798,6 +8801,7 @@ export function setupInitiativeList(element, { onListChange } = {}) {
     }
 
     element.replaceChildren(frag)
+    syncIniPendingMarks(element, listItems)
     heroDock.refresh(listItems)
     syncHeroDockAuto(listItems)
     markHeroDockRows()
@@ -9213,6 +9217,7 @@ export function setupInitiativeList(element, { onListChange } = {}) {
         skipStampSync: !actionStampSignatureChangedSinceLastRender(),
       })
       listNavPostSyncHook?.(element)
+      syncIniPendingMarks(element, lastItems)
       heroDock.syncNav(lastItems)
       lastCombatNavStructure = combatSnap
       lastNavPosition = {

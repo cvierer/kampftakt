@@ -10644,3 +10644,28 @@ select.init-row-extra-select {
 .init-kr-abw-shield.init-kr-abw-shield--locked {
   cursor: not-allowed;
 }
+
+/* „!“ an der Ecke des INI-Felds: Änderung noch nicht verrechnet. */
+.init-row-main > .init-row-ini-pending {
+  position: absolute;
+  grid-column: 5;
+  grid-row: 1;
+  top: calc(-0.2rem * var(--init-ui-scale));
+  right: calc(-0.2rem * var(--init-ui-scale));
+  z-index: 21;
+  width: calc(0.8rem * var(--init-ui-scale));
+  height: calc(0.8rem * var(--init-ui-scale));
+  padding: 0;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: #c0392b;
+  color: #fff;
+  font-size: calc(0.6rem * var(--init-ui-scale));
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.init-row-main > .init-row-ini-pending:disabled {
+  cursor: help;
+}
