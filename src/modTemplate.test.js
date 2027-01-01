@@ -44,8 +44,8 @@ describe('Mod-Vorlagen', () => {
     }
   })
 
-  it('enthält 9 Vorlagen mit erwarteten Werten', () => {
-    expect(MOD_TEMPLATES).toHaveLength(9)
+  it('enthält 16 Vorlagen mit erwarteten Werten', () => {
+    expect(MOD_TEMPLATES).toHaveLength(16)
     const values = (name) =>
       Object.fromEntries(
         byName(name).rows.map((r) => [r.field, r.absolute ? `=${r.delta}` : r.delta])
@@ -58,6 +58,13 @@ describe('Mod-Vorlagen', () => {
     expect(values('Gegen 2 Gegner')).toEqual({ pa: -1, a: -1 })
     expect(values('In Überzahl')).toEqual({ at: 1 })
     expect(values('Von hinten')).toEqual({ pa: '=0', a: '=0' })
+    expect(values('Benommen / Erschöpft')).toEqual({ at: -2, pa: -2, a: -2, fk: -2, ib: -2 })
+    expect(values('Schlamm / Tiefschnee')).toEqual({ at: -2, pa: -2, a: -4 })
+    expect(values('Starker Wind')).toEqual({ at: -1, pa: -1, fk: -4 })
+    expect(values('Rauch / Nebel')).toEqual({ at: -2, pa: -2, a: -2, fk: -4 })
+    expect(values('Enge: Schwungwaffe')).toEqual({ at: -6, pa: -2 })
+    expect(values('Enge: kurze Waffe')).toEqual({ at: -2 })
+    expect(values('Enge: Stangenwaffe')).toEqual({ pa: -2 })
     expect(values('Wehrlos')).toEqual({ at: '=0', pa: '=0', a: '=0', fk: '=0' })
   })
 
