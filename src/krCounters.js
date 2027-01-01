@@ -3337,7 +3337,7 @@ async function keepChargeOnFailure(itemId, write) {
       })
     }
     void OBR.notification?.show(
-      'Stempel nicht gespeichert (Owlbear-Speicher voll?). Die Aktion bleibt verfügbar.',
+      'Aktion nicht eingetragen (Raumspeicher voll?). Sie bleibt verfügbar.',
       'ERROR'
     )
     return false

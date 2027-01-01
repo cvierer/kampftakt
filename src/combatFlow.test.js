@@ -546,3 +546,35 @@ describe('Absicherung gegen Hänger und Fehler', () => {
     expect(env.state.room[MANUAL_INI_TIE_OVERRIDE_KEY]).toEqual(['A|B'])
   })
 })
+
+describe('Meldungen an die Spielleitung', () => {
+  beforeEach(() => {
+    env.state.failItemWrites = false
+    env.state.notices = []
+  })
+
+  it('warnt nur einmal, mit Aufschlüsselung, und erneut bei deutlichem Anstieg', async () => {
+    env.state.room = {}
+    await warnIfRoomNearlyFull()
+    env.state.room['fremd/daten'] = 'x'.repeat(12500)
+    await warnIfRoomNearlyFull()
+    await warnIfRoomNearlyFull()
+    expect(env.state.notices).toHaveLength(1)
+    expect(env.state.notices[0]).toContain('andere Erweiterungen 76 %')
+    env.state.room['fremd/daten'] = 'x'.repeat(15000)
+    await warnIfRoomNearlyFull()
+    expect(env.state.notices).toHaveLength(2)
+  })
+
+  it('nennt beim Speicherfehler den Grund', async () => {
+    await startCombat()
+    for (let i = 0; i < 20 && !getCombat().roundIntroPending; i++) await step('next')
+    env.state.notices = []
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    env.state.failItemWrites = true
+    await step('next')
+    env.state.failItemWrites = false
+    log.mockRestore()
+    expect(env.state.notices).toContain('Nicht gespeichert. Bitte erneut versuchen. (timeout)')
+  })
+})

@@ -1548,11 +1548,11 @@ function availableFreeActions(usedRaw, faMaxRaw) {
 function primaryLadungAria(v, labelDe, stampAllowed) {
   if (v <= 0) {
     if (stampAllowed === false) {
-      return `${labelDe}, Ladung geladen: Stempeln nur, wenn die Kampf-Navigation auf dieser Zeile steht`
+      return `${labelDe}, Ladung geladen: Eintragen nur, wenn die Kampf-Navigation auf dieser Zeile steht`
     }
-    return `${labelDe}, Ladung geladen: Klick in die untere Fläche stempelt an der aktuellen Listenposition; die Ladung wird verbraucht`
+    return `${labelDe}, Ladung geladen: Klick in die untere Fläche trägt die Aktion an der aktuellen Listenposition ein; die Ladung wird verbraucht`
   }
-  return `${labelDe}, Ladung verbraucht: Rechtsklick auf dieses Kästchen holt die Ladung zurück (letzter Stempel dieser Aktion wird entfernt)`
+  return `${labelDe}, Ladung verbraucht: Rechtsklick auf dieses Kästchen holt die Ladung zurück (die zuletzt eingetragene Aktion wird zurückgenommen)`
 }
 
 /** @param {'primary' | 'abw'} variant */
@@ -1605,7 +1605,7 @@ function abwLadungAria(v, allowed) {
       return `Abwehr, ${count} Schildladungen geladen (maximal ${abwMax})`
     }
     return allowed
-      ? 'Abwehr, Ladung geladen: Klick unten stempelt; am Rundenbeginn/-ende gesperrt'
+      ? 'Abwehr, Ladung geladen: Klick unten verbraucht die Ladung; am Rundenbeginn/-ende gesperrt'
       : 'Abwehr, Ladung geladen: am Rundenbeginn/-ende gesperrt'
   }
   return 'Abwehr, Ladung verbraucht: Rechtsklick auf das Kästchen holt die Ladung zurück'
@@ -1637,7 +1637,7 @@ function fieldToStampKind(field) {
   return 'fa'
 }
 
-const STAMP_REMOVE_HINT = ' — Rechtsklick: Stempel entfernen'
+const STAMP_REMOVE_HINT = ' — Rechtsklick: Aktion zurücknehmen'
 
 function stampTooltipBase(stamp, items) {
   const stampItem = items.find((i) => i.id === stamp?.itemId)
@@ -1738,7 +1738,7 @@ function buildAbwStampsCell(stamps, items) {
   if (stamps.length > 0) {
     cell.setAttribute(
       'aria-label',
-      'Gestempelte Reaktionen: Rechtsklick auf ein Schild zum Entfernen des Stempels'
+      'Verbrauchte Reaktionen: Rechtsklick auf ein Schild nimmt sie zurück'
     )
     const cols = Math.min(Math.max(stamps.length, 1), 4)
     cell.style.setProperty('--abw-cols', String(cols))
@@ -2151,12 +2151,12 @@ function syncKrPrimaryShellKindVisual(els, kind, trackerMeta, ctx) {
     ? convertHintText
       ? convertHintText
       : isUoKind
-        ? 'Umwandel-Objekt (UO): Ladung liegt im Abwehr-Schild — nicht stempelbar; Klick auf das Icon wählt die andere Aktion.'
+        ? 'Umwandel-Objekt (UO): Ladung liegt im Abwehr-Schild — nicht ausführbar; Klick auf das Icon wählt die andere Aktion.'
         : kind === 'lh'
           ? lhVoided
-            ? `${ACTION_STAMP_LABEL[KR_LH_ACTION]}: Ladungen ins Abwehr-Schild gelegt — unten Schild zurück ins Feld; Rechtsklick hebt die Leerung auf (ohne Stempel).`
+            ? `${ACTION_STAMP_LABEL[KR_LH_ACTION]}: Ladungen ins Abwehr-Schild gelegt — unten Schild zurück ins Feld; Rechtsklick hebt die Leerung auf (ohne Eintrag).`
             : `${primaryTooltipLabel}: wird bei der Navigation automatisch abgeschlossen (nur Anzeige).`
-          : `${primaryTooltipLabel}: Klick wechselt die Aktion; Stempel bei der Navigation.`
+          : `${primaryTooltipLabel}: Klick wechselt die Aktion; Eintrag bei der Navigation.`
     : `${primaryTooltipLabel} (nur Anzeige)`
   if (canEdit && blockedHint) exec.title = blockedHint
 
@@ -3264,7 +3264,7 @@ function appendKrAbwSplitCell(
     }
     for (const icon of locked) {
       icon.classList.add('init-kr-abw-shield--locked')
-      icon.title = 'Gesperrt: zuerst die regulären Schilde stempeln.'
+      icon.title = 'Gesperrt: zuerst die regulären Schilde verbrauchen.'
     }
   }
   shell.classList.toggle(
@@ -3296,7 +3296,7 @@ function appendKrAbwSplitCell(
 
   exec.title = mirrorLinkUi
     ? canEdit
-      ? 'Reaktion (Spiegel): gleiche Schildladungen wie am Mutterobjekt — Stempeln nutzt denselben gemeinsamen Schild-Pool; Umwandlung über die Pfeile wirkt auf dieselben Ladungen.'
+      ? 'Reaktion (Spiegel): gleiche Schildladungen wie am Mutterobjekt — Verbrauchen nutzt denselben gemeinsamen Schild-Pool; Umwandlung über die Pfeile wirkt auf dieselben Ladungen.'
       : 'Reaktion (Spiegel): Anzeige der Mutter-Schildladungen.'
     : canEdit
       ? shieldCount >= 2
@@ -3305,16 +3305,16 @@ function appendKrAbwSplitCell(
           ? !abwLadungAllowed
             ? !abwCombatAllowsStamp
               ? !combatStarted
-                ? 'Abwehr: Schild erst stempeln, wenn der Kampf läuft (Start).'
-                : 'Abwehr: neue Kampfrunde zuerst bestätigen (oben „›“), dann stempeln.'
-              : 'Abwehr: am Beginn/Ende der Kampfrunde gesperrt; stempeln erst wieder im nächsten Zug.'
-            : 'Abwehr: Untere Ladung stempeln; am Beginn/Ende der Kampfrunde gesperrt. Rechtsklick holt verbrauchte Ladung zurück'
-          : 'Abwehr: Rechtsklick aufs Kästchen — Ladung zurück, letzten Stempel entfernen'
+                ? 'Abwehr: Schild erst nutzbar, wenn der Kampf läuft (Start).'
+                : 'Abwehr: neue Kampfrunde zuerst bestätigen (oben „›“).'
+              : 'Abwehr: am Beginn/Ende der Kampfrunde gesperrt; wieder möglich im nächsten Zug.'
+            : 'Abwehr: Untere Ladung verbrauchen; am Beginn/Ende der Kampfrunde gesperrt. Rechtsklick holt verbrauchte Ladung zurück'
+          : 'Abwehr: Rechtsklick aufs Kästchen — Ladung zurück, letzte Aktion zurücknehmen'
       : 'Abwehr (nur Anzeige)'
   if (paradeLoaded) {
     exec.title =
       (exec.title ? `${exec.title} ` : '') +
-      `Zusatz-Parade (schwarzes Schild): ${paradeLoadedSlots.length} verfügbar. Klick auf das schwarze Schild stempelt eine Ladung (nicht umwandelbar). Rechtsklick aufs schwarze Schild oder die Schildfläche hebt den letzten Parade-Stempel auf.`
+      `Zusatz-Parade (schwarzes Schild): ${paradeLoadedSlots.length} verfügbar. Klick auf das schwarze Schild verbraucht eine Ladung (nicht umwandelbar). Rechtsklick aufs schwarze Schild oder die Schildfläche nimmt die letzte Zusatz-Parade zurück.`
   }
   exec.setAttribute('aria-label', abwLadungAria(v, abwLadungAllowed))
   if (paPenalty > 0) {
@@ -3583,7 +3583,7 @@ function appendFaCounter(
   b.className = 'init-fa-cell__tap'
   b.title = !faLadungAllowed
     ? !combatStarted
-      ? `Freie Aktion: erst nach Kampfbeginn stempelbar (Zyklus 0…${faMax})`
+      ? `Freie Aktion: erst nach Kampfbeginn nutzbar (Zyklus 0…${faMax})`
       : `Freie Aktion: am Beginn/Ende der Kampfrunde gesperrt (Zyklus 0…${faMax})`
     : `Freie Aktion: ${avail} verfügbar · Linksklick +1, Rechtsklick −1 (Zyklus 0…${faMax})`
   b.setAttribute('aria-label', faCounterAria(used, faMax))

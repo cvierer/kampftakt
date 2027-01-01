@@ -85,7 +85,7 @@ export function buildHeroSettingsPanelHtml() {
       <div data-kset-page="aktionen" data-kset-page-label="Aktionen" data-kampf-hero-gm-only>
         <div class="kset-group">
           <h3 class="kset-group__title">Ladungen / KR</h3>
-          <p class="kampf-settings-panel__microhint" title="Aktions-Ladungen + Reaktions-Schilde + gestempelte Ladungen = Ladungen gesamt (konstant). Beim Rundenstart werden Objekte und Schilde daraus befüllt. Bei INI &lt; 0 wird intern eine Aktionsladung zugunsten der Reaktion verschoben.">Aktion + Reaktion + Stempel = Gesamtladung. Bei INI &lt; 0 wandert 1 Ladung zur Reaktion.</p>
+          <p class="kampf-settings-panel__microhint" title="Aktions-Ladungen + Reaktions-Schilde + verbrauchte Ladungen = Ladungen gesamt (konstant). Beim Rundenstart werden Objekte und Schilde daraus befüllt. Bei INI &lt; 0 wird intern eine Aktionsladung zugunsten der Reaktion verschoben.">Aktion + Reaktion + Verbraucht = Gesamtladung. Bei INI &lt; 0 wandert 1 Ladung zur Reaktion.</p>
           <div class="kset-field">
             <label class="kset-field__label" for="kampf-hero-settings-pool-max">Ladungen gesamt</label>
             <input type="text" id="kampf-hero-settings-pool-max" class="init-row-extra-input" inputmode="numeric" autocomplete="off" spellcheck="false" title="Gesamtbudget Angriff+Abwehr pro KR (1–20)" />

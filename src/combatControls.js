@@ -117,10 +117,42 @@ async function restartAtRoundStart(steps) {
   )
 }
 
-/** Fehler beim Speichern sichtbar machen, statt still stehen zu bleiben. */
-function reportSaveError(err) {
-  console.error('[kampftakt] Kampfsteuerung', err)
-  void OBR.notification?.show('Nicht gespeichert. Bitte erneut versuchen.', 'ERROR')
+function errorReason(err) {
+  const text = String(
+    err?.message ?? err?.error?.message ?? err?.error?.name ?? err
+  )
+  if (/took longer than/i.test(text)) return 'Owlbear antwortet nicht'
+  if (/rate.?limit/i.test(text)) return 'zu viele Änderungen kurz nacheinander'
+  return text.slice(0, 80)
+}
+
+const combatPosition = () => {
+  const c = getCombat()
+  return [
+    c.started,
+    c.round,
+    c.roundIntroPending,
+    c.currentItemId,
+    c.currentPhaseLinkId,
+  ].join('|')
+}
+
+/**
+ * Fehler sichtbar machen. Erneut klicken soll die SL nur, wenn nicht schon
+ * weitergeschaltet wurde, sonst überspringt sie einen Zug.
+ */
+async function reportingErrors(fn) {
+  const before = combatPosition()
+  try {
+    await fn()
+  } catch (err) {
+    console.error('[kampftakt] Kampfsteuerung', err)
+    const advice =
+      combatPosition() === before
+        ? 'Nicht gespeichert. Bitte erneut versuchen.'
+        : 'Weitergeschaltet, aber nicht alles gespeichert. Bitte Anzeige prüfen.'
+    void OBR.notification?.show(`${advice} (${errorReason(err)})`, 'ERROR')
+  }
 }
 
 /** Navigationsuntergrenze: nicht vor „Beginn der Kampfrunde 1“. */
@@ -310,7 +342,7 @@ export async function setupCombatControls(root) {
 
   /** @param {() => Promise<void>} fn */
   const enqueueCombatNav = (fn) => {
-    combatNavChain = combatNavChain.then(fn).catch(reportSaveError)
+    combatNavChain = combatNavChain.then(() => reportingErrors(fn))
     return combatNavChain
   }
 
@@ -535,7 +567,7 @@ export async function setupCombatControls(root) {
 
   btnToggle?.addEventListener(
     'click',
-    () => void applyCombatStartStop().catch(reportSaveError)
+    () => void reportingErrors(applyCombatStartStop)
   )
 
   btnNext?.addEventListener('click', () => void applyCombatNext())
@@ -548,8 +580,12 @@ export async function setupCombatControls(root) {
     const c = getCombat()
     const canNav = c.started && getTrackedParticipantIds().length > 0
     if (!canNav) return
+    /* Gehaltene Taste schaltet nur einmal, sonst stauen sich die Schreibvorgänge. */
+    if (e.repeat && e.key.startsWith('Arrow')) {
+      e.preventDefault()
+      return
+    }
     if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
-      if (c.roundIntroPending && e.repeat) return
       e.preventDefault()
       void applyCombatNext()
     } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {

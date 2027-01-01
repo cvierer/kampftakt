@@ -32,7 +32,7 @@ appRoot.innerHTML = `
             type="button"
             class="kampf-head-btn"
             data-combat-next
-            aria-label="Weiter: Aktion stempeln oder nächster Zug"
+            aria-label="Weiter: Aktion eintragen oder nächster Zug"
           >›</button>
         </div>
         </div>
