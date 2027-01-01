@@ -176,6 +176,30 @@ describe('„!“ am INI-Feld', () => {
     expect(marks(ul).map((b) => [b.dataset.ownerId, b.disabled])).toEqual([['a', true]])
   })
 
+  it('nennt beim Überfahren die INI jeder Aktion nach der Änderung', () => {
+    const phases = {
+      links: [
+        { id: 'zao', parentId: null, offset: 8 },
+        { id: 'dritte', parentId: 'zao', offset: 1 },
+        { id: 'zat', parentId: null, offset: 4, heroExtra: 'ang' },
+      ],
+    }
+    const ul = list(row({ itemId: 'a' }, '13'))
+    syncIniPendingMarks(ul, [item('a', { ...changed(), phases })])
+    expect(marks(ul)[0].title.split('\n').slice(1)).toEqual([
+      '1. INI 10',
+      '2. INI 2',
+      '3. INI 1',
+    ])
+    /* Orange: die INI bleibt, also gelten die eingetragenen Werte. */
+    syncIniPendingMarks(ul, [item('a', { ...hero('16'), phases })])
+    expect(marks(ul)[0].title.split('\n').slice(1)).toEqual([
+      '1. INI 16',
+      '2. INI 8',
+      '3. INI 7',
+    ])
+  })
+
   it('orange bei unpassender INI, nur die SL kann klicken', () => {
     const ul = list(row({ itemId: 'a' }, '16'))
     syncIniPendingMarks(ul, [item('a', hero('16'))])

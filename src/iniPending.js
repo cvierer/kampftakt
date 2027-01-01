@@ -25,7 +25,7 @@ import { ensureZaoRootsForIni } from './krZaoRootEnsure.js'
 import { rebaseLhCounterForIniChange } from './lhMeta.js'
 import { readOwnerIniReferenceForMods } from './ownerIniReference.js'
 import { TRACKER_ITEM_META_KEY } from './participants.js'
-import { LH_DONE_STEP_ID } from './phaseLinks.js'
+import { hookIniForLink, LH_DONE_STEP_ID, normalizePhases } from './phaseLinks.js'
 
 /** Rechenergebnis (IB − BE + W6 mit Mods) beim letzten Setzen der INI. */
 export const INI_CALC_BASE = 'iniCalcBase'
@@ -96,6 +96,22 @@ export function applyPendingIniToMeta(m, ctx = currentContext()) {
   ensureZaoRootsForIni(m, ctx.round)
   m[INI_CALC_BASE] = pending.calc
   return true
+}
+
+/**
+ * Je Aktion eine Zeile mit ihrer INI: die 1. am Helden, ab der 2. an den
+ * regulären Aktionsphasen.
+ */
+function actionIniLines(meta) {
+  const { links } = normalizePhases(meta.phases)
+  const later = links
+    .filter((l) => !l.heroExtra && l.lhEnd !== true)
+    .map((l) => hookIniForLink(l.id, meta.initiative, links))
+    .filter((ini) => ini !== null && ini >= 0)
+    .sort((a, b) => b - a)
+  return [meta.initiative, ...later]
+    .map((ini, i) => `\n${i + 1}. INI ${ini}`)
+    .join('')
 }
 
 /** @returns {{ ini: number, calc: number, diff: number } | null} */
@@ -230,14 +246,19 @@ export function syncIniPendingMarks(listRoot, items) {
       const isPhase = Boolean(li.dataset.phaseOwnerId)
       const from = isPhase ? shown : pending.from
       const to = isPhase ? shown + pending.to - pending.from : pending.to
+      /* Auf einer Kopie verrechnen: so stimmen auch neue oder entfallende Aktionen. */
+      const after = structuredClone(meta)
+      applyPendingIniToMeta(after, ctx)
       mark.title =
         `INI geändert: ${from} → ${to}. Gilt ab der nächsten Kampfrunde` +
-        (gm ? ' (Klick: sofort verrechnen).' : '.')
+        (gm ? ' (Klick: sofort verrechnen).' : '.') +
+        actionIniLines(after)
     } else {
       const diff = mismatch.diff > 0 ? `+${mismatch.diff}` : `−${-mismatch.diff}`
       mark.title =
         `INI ${mismatch.ini} passt nicht zu IB − BE + W6 = ${mismatch.calc}.` +
-        (gm ? ` Klick: Mod „INI-Ausgleich“ (IB ${diff}).` : '')
+        (gm ? ` Klick: Mod „INI-Ausgleich“ (IB ${diff}).` : '') +
+        actionIniLines(meta)
     }
     mark.setAttribute('aria-label', mark.title)
   }
