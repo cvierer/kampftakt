@@ -10158,19 +10158,6 @@ select.init-row-extra-select {
   border: 1px solid rgba(180, 50, 50, 0.35);
 }
 
-/* Im engen Settings-Panel die Wappen-Sektion etwas mehr Platz geben. */
-.kampf-settings-panel--with-wappen {
-  width: min(
-    calc(34rem * var(--kampf-settings-panel-width-scale)),
-    calc(100vw - 2rem)
-  );
-  max-width: min(
-    calc(34rem * var(--kampf-settings-panel-width-scale)),
-    calc(100vw - 2rem)
-  );
-  max-height: min(88vh, 52rem);
-}
-
 /* Helden-Einstellungen: etwas breiter für Tabs + Feldreihen */
 .kampf-settings-panel--hero {
   width: min(

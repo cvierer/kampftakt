@@ -14,8 +14,8 @@ function initiativeNumeric(iniStr) {
 }
 
 /**
- * Optionale Hausregel: bei INI **strikt über** 20 / 30 / 40 je eine zusätzliche
- * Freie Aktion (max. 4). INI genau 20/30/40 erhält die jeweils niedrigere Stufe.
+ * Hausregel (Standard an): bei INI **strikt über** 20 / 30 je eine zusätzliche
+ * Freie Aktion (max. 4). INI genau 20/30 erhält die jeweils niedrigere Stufe.
  * Ohne Regel: maximal 2 „Klicks“ (Zyklus 0…2).
  */
 export function faMaxForInitiative(iniStr, highIniFreeActionsEnabled) {
@@ -32,7 +32,11 @@ export function faMaxForInitiative(iniStr, highIniFreeActionsEnabled) {
 function defaultSettings() {
   return {
     /** Zusätzliche F.A. bei hoher Initiative (siehe faMaxForInitiative). */
-    highIniFreeActions: false,
+    highIniFreeActions: true,
+    /** Verbrauchte Paraden und freie Aktionen neben der INI zeigen. */
+    showActionStamps: true,
+    /** Orientierungsringe unter den Helden auf der Karte. */
+    showOrientationRings: true,
     /**
      * Verdeckte Ansage: Spieler sehen Aktion und Schilde schnellerer Kämpfer
      * erst, wenn diese an der Reihe sind (siehe announceVisibility.js).
@@ -71,7 +75,9 @@ function normalize(raw) {
   if (!raw || typeof raw !== 'object') return d
   return {
     ...d,
-    highIniFreeActions: Boolean(raw.highIniFreeActions),
+    highIniFreeActions: raw.highIniFreeActions !== false,
+    showActionStamps: raw.showActionStamps !== false,
+    showOrientationRings: raw.showOrientationRings !== false,
     concealAnnouncements: raw.concealAnnouncements !== false,
     convertLockState: VALID_CONVERT_LOCK_STATES.has(raw.convertLockState)
       ? raw.convertLockState
@@ -107,6 +113,8 @@ export async function pullRoomSettingsFromRoom() {
   const next = normalize(meta[ROOM_SETTINGS_KEY])
   const same =
     next.highIniFreeActions === cache.highIniFreeActions &&
+    next.showActionStamps === cache.showActionStamps &&
+    next.showOrientationRings === cache.showOrientationRings &&
     next.concealAnnouncements === cache.concealAnnouncements &&
     next.convertLockState === cache.convertLockState &&
     sameWappenDefs(next.wappenDefs, cache.wappenDefs)

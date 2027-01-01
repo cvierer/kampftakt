@@ -1,16 +1,13 @@
 import OBR, { buildShape, isImage } from '@owlbear-rodeo/sdk'
 import { isGmSync } from './editAccess.js'
 import { readHeroBgColor } from './heroColors.js'
-import {
-  getShowHeroOrientationRings,
-  onShowHeroOrientationRingsChange,
-} from './localUiPrefs.js'
 import { createOverlaySyncQueue } from './overlaySyncQueue.js'
 import {
   filterItemsForListViewer,
   isSceneItemVisibleOnMap,
   TRACKER_ITEM_META_KEY,
 } from './participants.js'
+import { getRoomSettings, onRoomSettingsChange } from './roomSettings.js'
 
 const ORIENTATION_ID_PREFIX = 'kampftakt/hero-orientation/'
 export const ORIENTATION_RING_COLOR_FALLBACK = '#9e9e9e'
@@ -366,7 +363,7 @@ function buildOrientationMarker(item, center, diameter, color) {
  * }} [options]
  */
 export async function syncHeroOrientationRings(items, options = {}) {
-  const show = options.show ?? getShowHeroOrientationRings()
+  const show = options.show ?? getRoomSettings().showOrientationRings
   if (!show) {
     await hideHeroOrientationRings()
     return
@@ -461,7 +458,7 @@ export function setupHeroOrientationRings() {
     }
     queue.request()
   }
-  const unsubPref = onShowHeroOrientationRingsChange(() => refresh())
+  const unsubSettings = onRoomSettingsChange(() => refresh())
   let itemsChangeUnsub = () => {}
   if (OBR.isAvailable) {
     itemsChangeUnsub = OBR.scene.items.onChange((items) => refresh(items))
@@ -473,7 +470,7 @@ export function setupHeroOrientationRings() {
   return {
     refresh,
     cleanup: () => {
-      unsubPref()
+      unsubSettings()
       itemsChangeUnsub()
       void queue.stop().then(hideHeroOrientationRings)
     },

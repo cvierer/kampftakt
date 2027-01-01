@@ -59,9 +59,9 @@ vi.mock('./editAccess.js', () => ({
   canEditSceneItem: () => true,
 }))
 
-vi.mock('./localUiPrefs.js', () => ({
-  getShowHeroOrientationRings: () => true,
-  onShowHeroOrientationRingsChange: () => () => {},
+vi.mock('./roomSettings.js', () => ({
+  getRoomSettings: () => ({ showOrientationRings: true }),
+  onRoomSettingsChange: () => () => {},
 }))
 
 const hero = {

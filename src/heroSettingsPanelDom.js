@@ -103,7 +103,7 @@ export function buildHeroSettingsPanelHtml() {
           <h3 class="kset-group__title">Zusatzaktionen</h3>
           <div class="kset-field">
             <label class="kset-field__label" for="kampf-hero-settings-fa-max">Freie Aktionen (max.)</label>
-            <input type="text" id="kampf-hero-settings-fa-max" class="init-row-extra-input" inputmode="numeric" autocomplete="off" spellcheck="false" title="0–10; leer = globale Regel (highIniFreeActions + INI)" />
+            <input type="text" id="kampf-hero-settings-fa-max" class="init-row-extra-input" inputmode="numeric" autocomplete="off" spellcheck="false" title="0–10; leer = Raum-Regel (2 F.A., bei hoher Initiative bis 4)" />
           </div>
           <div class="kset-field">
             <label class="kset-field__label" for="kampf-hero-settings-ang-count">Zusätzliche Angriffe</label>

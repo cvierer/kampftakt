@@ -244,11 +244,6 @@ import {
   areOrientationRingsAtTokenCenter,
 } from './heroOrientationRingsOverlay.js'
 import {
-  getShowActionStamps,
-  getShowHeroOrientationRings,
-  onShowActionStampsChange,
-} from './localUiPrefs.js'
-import {
   getRoomSettings,
   nextConvertLockState,
   onRoomSettingsChange,
@@ -1198,7 +1193,7 @@ function buildStampAnchorContext(listItems) {
  */
 function syncAbwStampCellsInList(listRoot, items) {
   try {
-    if (!listRoot || !items?.length || !getShowActionStamps()) return false
+    if (!listRoot || !items?.length || !getRoomSettings().showActionStamps) return false
     if (!listRoot.querySelector('li.init-row')) return false
     const listItems = filterItemsForListViewer(items, isGmSync())
     const { stepsForNav, merged } = buildStampAnchorContext(listItems)
@@ -4718,7 +4713,7 @@ export function setupInitiativeList(element, { onListChange } = {}) {
     const now = Date.now()
     const center = await resolveDistanceCenter(probeItem, gridContext)
 
-    if (!getShowHeroOrientationRings()) {
+    if (!getRoomSettings().showOrientationRings) {
       clearProbePlacementEndPending()
       simulateEmptyListPointerUp()
       return
@@ -7688,7 +7683,7 @@ export function setupInitiativeList(element, { onListChange } = {}) {
       stepsForNav
     )
     const mergedWithStamps =
-      normalizedStampEntries.length > 0 && getShowActionStamps()
+      normalizedStampEntries.length > 0 && getRoomSettings().showActionStamps
         ? mergeActionStampsIntoMerged(shownRows, normalizedStampEntries)
         : shownRows
 
@@ -9382,9 +9377,6 @@ export function setupInitiativeList(element, { onListChange } = {}) {
     if (!heroSettingsBackdrop.hidden) syncHeroSettingsCheckboxes()
     void OBR.scene.items.getItems().then(safeRenderList)
   })
-  const offStampPref = onShowActionStampsChange(() => {
-    void OBR.scene.items.getItems().then(safeRenderList)
-  })
   const offPlayer = OBR.player.onChange(() => {
     /* Nur das SL-Fenster schließen: onChange feuert auch bei Auswahlwechseln. */
     if (!isGmSync() && heroSettingsGmMode) closeHeroSettings()
@@ -9403,7 +9395,6 @@ export function setupInitiativeList(element, { onListChange } = {}) {
     playerHeroSettings.destroy()
     heroSettingsBackdrop.remove()
     offRoomSettings()
-    offStampPref()
     offActionStamps()
     offPlayer()
     offZaoTie()
