@@ -280,7 +280,7 @@ describe('Mod-Fenster im Heldenblock', () => {
     await flush()
     expect(
       readHeroExMods(metaOf('HeldA')).map((m) => [m.field, m.delta, m.permanent, m.label])
-    ).toEqual(['at', 'pa', 'a'].map((f) => [f, -4, true, 'Liegend']))
+    ).toEqual([['at', -3], ['pa', -3], ['a', 0]].map(([f, d]) => [f, d, true, 'Liegend']))
     container.remove()
   })
 

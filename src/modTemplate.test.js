@@ -44,13 +44,22 @@ describe('Mod-Vorlagen', () => {
     }
   })
 
-  it('enthält 24 Vorlagen mit erwarteten Werten', () => {
-    expect(MOD_TEMPLATES).toHaveLength(24)
+  it('enthält 10 Vorlagen mit erwarteten Werten', () => {
+    expect(MOD_TEMPLATES).toHaveLength(10)
     const values = (name) =>
-      Object.fromEntries(byName(name).rows.map((r) => [r.field, r.delta]))
-    expect(values('Liegend')).toEqual({ at: -4, pa: -4, a: -4 })
-    expect(values('Dunkelheit')).toEqual({ at: -4, pa: -4, a: -4, fk: -6 })
-    expect(values('Von hinten')).toEqual({ at: 4 })
+      Object.fromEntries(
+        byName(name).rows.map((r) => [r.field, r.absolute ? `=${r.delta}` : r.delta])
+      )
+    expect(values('Dämmerung')).toEqual({ at: -1, pa: -2, a: -2, fk: -2 })
+    expect(values('Mondlicht')).toEqual({ at: -3, pa: -3, a: -3, fk: -4 })
+    expect(values('Kniend')).toEqual({ at: -1, pa: -1, a: -4 })
+    expect(values('Liegend')).toEqual({ at: -3, pa: -3, a: '=0' })
+    expect(values('Knietiefes Wasser')).toEqual({ pa: -2, a: -2 })
+    expect(values('Gegen 2 Gegner')).toEqual({ pa: -1, a: -1 })
+    expect(values('In Überzahl')).toEqual({ at: 1 })
+    expect(values('Von hinten')).toEqual({ pa: '=0', a: '=0' })
+    expect(values('Falsche Hand')).toEqual({ at: -9, pa: -9 })
+    expect(values('Wehrlos')).toEqual({ at: '=0', pa: '=0', a: '=0', fk: '=0' })
   })
 
   it('Liste öffnet, sucht und übergibt die Auswahl', () => {
@@ -65,12 +74,12 @@ describe('Mod-Vorlagen', () => {
     expect(options()).toHaveLength(MOD_TEMPLATES.length)
 
     const search = picker.panel.querySelector('input')
-    search.value = 'dunkelh'
+    search.value = 'mondl'
     search.dispatchEvent(new Event('input'))
     expect(options()).toHaveLength(1)
 
     options()[0].click()
-    expect(picked.map((t) => t.name)).toEqual(['Dunkelheit'])
+    expect(picked.map((t) => t.name)).toEqual(['Mondlicht'])
     expect(picker.isOpen()).toBe(false)
     document.body.innerHTML = ''
   })
