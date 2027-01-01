@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { HERO_EXPAND_BODY_SYNC } from './heroExMetaKeys.js'
 import { mountHeroExpandBlock } from './iniModMeta.js'
+import { balanceIniInMeta } from './iniPending.js'
 
 // Smoke-/Regressions-Wächter: stellt sicher, dass der Heldenblock in einem
 // DOM mountet, die erwartete Grundstruktur erzeugt und dabei nicht wirft.
@@ -58,6 +60,27 @@ describe('mountHeroExpandBlock (smoke)', () => {
 
     expect(container.querySelector('.init-hero-ex')).not.toBeNull()
     expect(container.querySelectorAll('input').length).toBeGreaterThan(0)
+  })
+
+  it('zeigt den INI-Ausgleich nach dem Klick im offenen Block', () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const meta = makeMeta({
+      initiative: '10',
+      heroExIb: '10',
+      heroExBe: '0',
+      heroExW6: '5',
+    })
+    mountHeroExpandBlock(container, { itemId: 'item-4', meta, canEdit: true })
+
+    const balanced = structuredClone(meta)
+    balanceIniInMeta(balanced, { round: 1, navIni: Number.POSITIVE_INFINITY })
+
+    expect(container[HERO_EXPAND_BODY_SYNC](balanced, true)).toBe(true)
+    const strip = container.querySelector('.init-hero-ex__mods-strip')
+    expect(strip.textContent).toContain('INI-Ausgleich')
+    /* IB zeigt Mods immer eingerechnet: 10 − 5. */
+    expect(container.querySelector('input[title^="Ini-Basis"]').value).toBe('5')
   })
 
   it('ist robust gegen leere Meta', () => {

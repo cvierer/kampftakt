@@ -10653,8 +10653,9 @@ select.init-row-extra-select {
 
 .init-row-main > .init-row-ini-pending {
   position: absolute;
-  grid-column: 4;
-  grid-row: 1;
+  /* Anfang und Ende nennen: absolut Positioniertes reicht sonst bis zum Zeilenrand. */
+  grid-column: 4 / 5;
+  grid-row: 1 / 2;
   top: 50%;
   right: var(--init-lh-ini-gap);
   transform: translateY(-50%);
