@@ -7,8 +7,8 @@ vi.mock('./combatRoom.js', () => ({
 }))
 
 const { buildDataFile, parseDataFile } = await import('./dataFile.js')
-const { applyHeroData, applyOwnTemplateToMeta, sanitizeHeroData } = await import('./heroData.js')
-const own = await import('./ownTemplates.js')
+const { applyHeroData, sanitizeHeroData } = await import('./heroData.js')
+const saved = await import('./savedHeroes.js')
 
 const hero = () => ({
   initiative: '14',
@@ -72,26 +72,54 @@ describe('Dateiformat', () => {
   })
 })
 
-describe('Eigene Vorlagen', () => {
-  it('speichert ohne Zustand und wendet frisch an', () => {
-    own.saveOwnTemplate('Torwächter', hero())
-    const template = own.findOwnTemplate('Torwächter')
-    expect(template.data).not.toHaveProperty('heroExLe')
-    expect(template.data).not.toHaveProperty('heroExMods')
-    const m = { heroExLe: '1', hzKopfW: 2 }
-    applyOwnTemplateToMeta(m, template, { fresh: true, w6: 3 })
-    expect(m).toMatchObject({ heroExLe: '30', hzKopfRs: '2', heroExW6: '3' })
-    expect(m.heroExTemplate).toBe('own:Torwächter')
-    expect(m).not.toHaveProperty('hzKopfW')
+describe('Gesicherte Helden', () => {
+  /* Je Reiter der Helden-Einstellungen mindestens ein Wert, dazu der Heldenblock. */
+  const configured = {
+    ...hero(),
+    heroExtraAngCount: 1,
+    heroExtraParCount: 1,
+    heroAbwSplit: 2,
+    heroAtPenaltyZat: 7,
+    heroAtPenaltyPaAt: 3,
+    heroPaPenaltyAtPa: 5,
+    heroPaAtAllowed: false,
+    heroPlayerSettingsAllowed: false,
+    convertAllowEntireRound: true,
+    heroActionPoolMax: 3,
+    heroFaMax: 4,
+    lhActionsPerKr: 1,
+    lhTriggerIniStep: -6,
+    heroDeathMode: 'lt0',
+    heroExUnfaehigThreshold: '4',
+    heroDistClassXSchritt: 12,
+    heroDistRingVisible: { X: true, m1: false, m2: true, sp: false },
+    heroBgColor: '#aa3300',
+  }
+
+  it('stellt Einstellungen und aktuelle Werte auf einem leeren Token wieder her', () => {
+    saved.saveHeroes([{ name: 'Alrun', data: sanitizeHeroData(configured) }])
+    const token = {}
+    applyHeroData(token, saved.readSavedHeroes()[0].data, { withState: true })
+    const { initiative, heroExRev, ...expected } = configured
+    expect(token).toMatchObject(expected)
   })
 
-  it('löst gleiche Namen beim Import wie gewählt auf', () => {
-    own.saveOwnTemplate('A', hero())
-    const entries = [{ name: 'A', data: { heroExAt: '5' } }]
-    expect(own.importOwnTemplates(entries, 'skip')).toBe(0)
-    own.importOwnTemplates(entries, 'keep')
-    expect(own.readOwnTemplates().map((t) => t.name)).toEqual(['A', 'A (2)'])
-    own.importOwnTemplates(entries, 'replace')
-    expect(own.findOwnTemplate('A').data.heroExAt).toBe('5')
+  it('h\u00e4lt je Held einen Stand und ersetzt gleiche Namen', () => {
+    saved.saveHeroes([{ name: 'Bero', data: { heroExAt: '1' } }])
+    saved.saveHeroes([{ name: 'Alrun', data: { heroExAt: '2' } }])
+    saved.saveHeroes([{ name: 'Bero', data: { heroExAt: '3' } }])
+    expect(saved.readSavedHeroes().map((e) => [e.name, e.data.heroExAt])).toEqual([
+      ['Alrun', '2'],
+      ['Bero', '3'],
+    ])
+    saved.deleteSavedHeroes(['Bero'])
+    expect(saved.readSavedHeroes().map((e) => e.name)).toEqual(['Alrun'])
+  })
+
+  it('nummeriert gleiche Namen beim Sichern', () => {
+    expect(saved.uniqueNames([{ name: 'Ork' }, { name: 'Ork' }]).map((e) => e.name)).toEqual([
+      'Ork',
+      'Ork (2)',
+    ])
   })
 })

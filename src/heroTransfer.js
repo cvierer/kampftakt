@@ -5,29 +5,65 @@ import OBR from '@owlbear-rodeo/sdk'
 import { getCombat } from './combatRoom.js'
 import { newTrackerMeta } from './contextMenu.js'
 import { buildDataFile, parseDataFile } from './dataFile.js'
-import { button, openExportDialog, openImportDialog, openIoDialog } from './dataTransferUi.js'
+import { button, downloadText, importControls, openIoDialog } from './dataTransferUi.js'
 import { el } from './dom.js'
 import { isGmSync } from './editAccess.js'
 import { refreshAutoBundlesForItem } from './heroAutoMods.js'
 import { applyHeroData, sanitizeHeroData } from './heroData.js'
 import { HERO_EX_REV } from './heroExMetaKeys.js'
 import { getTokenListDisplayName, TRACKER_ITEM_META_KEY } from './participants.js'
+import { deleteSavedHeroes, readSavedHeroes, saveHeroes, uniqueNames } from './savedHeroes.js'
 
 const metaOf = (item) => item?.metadata?.[TRACKER_ITEM_META_KEY]
 
+const fileName = (name) => `held-${name.replace(/[\\/:*?"<>|]+/g, '_')}.json`
+
+/** Merkt jeden Helden im Browser und bietet je Held eine Datei an. */
 export function exportHeroes(items) {
   if (!isGmSync()) return
-  const entries = items
-    .filter((item) => metaOf(item))
-    .map((item) => ({
-      name: getTokenListDisplayName(item),
-      data: sanitizeHeroData(metaOf(item)),
-    }))
-  openExportDialog({
-    title: entries.length === 1 ? `${entries[0].name} sichern` : `${entries.length} Helden sichern`,
-    filename: entries.length === 1 ? 'held.json' : 'helden.json',
-    text: buildDataFile('heroes', entries),
-  })
+  const entries = uniqueNames(
+    items
+      .filter((item) => metaOf(item))
+      .map((item) => ({
+        name: getTokenListDisplayName(item),
+        data: sanitizeHeroData(metaOf(item)),
+      }))
+  )
+  let message = 'Noch keine Helden mit Werten gefunden.'
+  if (entries.length > 0) {
+    try {
+      saveHeroes(entries)
+      message = `✓ ${entries.length} Held(en) auf diesem Gerät gesichert. Dateien sind eine zusätzliche Sicherheitskopie.`
+    } catch (err) {
+      message = err.message
+    }
+  }
+  const area = el('textarea', { className: 'kampf-io__text', readOnly: true, hidden: true })
+  const textOf = (entry) => buildDataFile('heroes', [entry])
+  const download = (entry) => downloadText(fileName(entry.name), textOf(entry))
+  const copy = async (entry) => {
+    area.value = textOf(entry)
+    area.hidden = false
+    area.select()
+    try {
+      await navigator.clipboard.writeText(area.value)
+      dialog.say(`${entry.name} kopiert. In eine Textdatei einfügen und speichern.`)
+    } catch {
+      dialog.say('Bitte den markierten Text mit Strg+C kopieren.')
+    }
+  }
+  const rows = entries.map((entry) =>
+    el(
+      'div',
+      { className: 'kampf-io__row' },
+      el('span', { textContent: entry.name }),
+      button('Datei', () => download(entry)),
+      button('Text kopieren', () => copy(entry))
+    )
+  )
+  const all = entries.length > 1 ? [button('Alle als Dateien', () => entries.forEach(download))] : []
+  const dialog = openIoDialog('Helden sichern', ...rows, ...all, area)
+  dialog.say(message)
 }
 
 /**
@@ -116,18 +152,71 @@ export function openMappingDialog(entries, tokens) {
   )
 }
 
+/** Auswahl aus den gesicherten Helden oder aus Dateien, danach die Zuordnung. */
+function openLoadDialog(tokens, title) {
+  const tokenNames = new Set(tokens.map(getTokenListDisplayName))
+  const saved = readSavedHeroes().map((entry) => ({
+    entry,
+    box: el('input', { type: 'checkbox', checked: tokenNames.has(entry.name) }),
+  }))
+  const chosen = () => saved.filter((r) => r.box.checked)
+  const proceed = (entries) => {
+    dialog.close()
+    openMappingDialog(entries, tokens)
+  }
+  const rows = saved.map((r) =>
+    el('label', {}, r.box, ` ${r.entry.name}`)
+  )
+  const load = button('Ausgewählte laden', () => {
+    const entries = chosen().map((r) => r.entry)
+    if (entries.length === 0) return dialog.say('Keinen Helden ausgewählt.')
+    proceed(entries)
+  })
+  const remove = button('Ausgewählte löschen', () => {
+    const names = chosen().map((r) => r.entry.name)
+    if (names.length === 0) return dialog.say('Keinen Helden ausgewählt.')
+    if (remove.dataset.confirm !== names.join()) {
+      remove.dataset.confirm = names.join()
+      return dialog.say(`${names.join(', ')}: noch einmal „Ausgewählte löschen“ zum Bestätigen.`)
+    }
+    try {
+      deleteSavedHeroes(names)
+      dialog.close()
+      openLoadDialog(tokens, title)
+    } catch (err) {
+      dialog.say(err.message)
+    }
+  })
+
+  /* Mehrere Dateien nacheinander lesen, dann gemeinsam zuordnen. */
+  const fromFiles = []
+  const controls = importControls({
+    onText: (text) => {
+      fromFiles.push(...parseDataFile(text, 'heroes'))
+      if (fromFiles.length > 0) next.hidden = false
+      dialog.say(`Gelesen: ${fromFiles.map((e) => e.name).join(', ')}`)
+    },
+    onError: (message) => dialog.say(message),
+  })
+  const next = button('Gelesene Helden zuordnen', () => proceed(fromFiles))
+  next.hidden = true
+
+  const dialog = openIoDialog(
+    title,
+    ...(saved.length > 0
+      ? [...rows, load, remove]
+      : [el('p', { textContent: 'Auf diesem Gerät ist noch kein Held gesichert.' })]),
+    el('p', { textContent: 'Aus Datei:' }),
+    ...controls,
+    next
+  )
+}
+
 /** @param {{ onlyItemId?: string }} [opts] */
 export async function importHeroes({ onlyItemId } = {}) {
   if (!isGmSync()) return
   const tokens = (await OBR.scene.items.getItems((item) => item.layer === 'CHARACTER')).filter(
     (item) => !onlyItemId || item.id === onlyItemId
   )
-  openImportDialog({
-    title: onlyItemId ? 'Held laden' : 'Helden laden',
-    onText: (text, dialog) => {
-      const entries = parseDataFile(text, 'heroes')
-      dialog.close()
-      openMappingDialog(entries, tokens)
-    },
-  })
+  openLoadDialog(tokens, onlyItemId ? 'Held laden' : 'Helden laden')
 }

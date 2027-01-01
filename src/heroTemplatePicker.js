@@ -7,10 +7,8 @@ import { HERO_EX_TEMPLATE } from './heroExMetaKeys.js'
 import { applyHeroTemplate } from './heroTemplateApply.js'
 import {
   HERO_TEMPLATES,
-  normalizeTemplateSearch,
   searchTemplates,
 } from './heroTemplates.js'
-import { buildOwnTemplateBar, ownTemplateEntries } from './ownTemplateBar.js'
 import { templateLabel } from './heroTemplateSearchTerms.js'
 import { getTokenListDisplayName, TRACKER_ITEM_META_KEY } from './participants.js'
 
@@ -27,10 +25,7 @@ function readRecent() {
   }
 }
 
-const allTemplates = () => [...ownTemplateEntries(), ...HERO_TEMPLATES]
-const findEntry = (name) => allTemplates().find((t) => t.name === name)
-const labelOf = (name) =>
-  name.startsWith('own:') ? `★ ${name.slice(4)}` : templateLabel(name)
+const findEntry = (name) => HERO_TEMPLATES.find((t) => t.name === name)
 
 function rememberRecent(name) {
   try {
@@ -98,7 +93,7 @@ export function mountTemplatePicker(host, { items, onClose }) {
       rememberRecent(name)
       renderRecent()
       markOptions()
-      status.textContent = `✓ ${labelOf(name)} auf ${result.count} Token angewendet`
+      status.textContent = `✓ ${templateLabel(name)} auf ${result.count} Token angewendet`
       undoBtn.hidden = result.count === 0
     } catch (err) {
       console.error('[kampftakt] template apply failed', err)
@@ -127,14 +122,14 @@ export function mountTemplatePicker(host, { items, onClose }) {
     const button = el(
       'button',
       { type: 'button', className },
-      el('span', { textContent: labelOf(template.name) }),
+      el('span', { textContent: templateLabel(template.name) }),
       el('span', { className: 'kampf-tpl__meta', textContent: `LE ${le} · ${at}/${pa}${gw}` })
     )
     button.dataset.template = template.name
     button.addEventListener('click', () => {
       selected = template.name
       markOptions()
-      status.textContent = `${labelOf(template.name)}: Doppelklick zum Übernehmen`
+      status.textContent = `${templateLabel(template.name)}: Doppelklick zum Übernehmen`
     })
     button.addEventListener('dblclick', () => void choose(template.name))
     button.addEventListener('keydown', (e) => {
@@ -147,11 +142,7 @@ export function mountTemplatePicker(host, { items, onClose }) {
   }
 
   function renderList() {
-    const q = normalizeTemplateSearch(search.value)
-    const own = ownTemplateEntries().filter((t) =>
-      normalizeTemplateSearch(t.name.slice(4)).includes(q)
-    )
-    const hits = [...own, ...searchTemplates(search.value, firstName)]
+    const hits = searchTemplates(search.value, firstName)
     list.replaceChildren(...hits.map((t) => option(t, 'kampf-tpl__option')))
   }
 
@@ -197,15 +188,6 @@ export function mountTemplatePicker(host, { items, onClose }) {
       search,
       recentHost,
       list,
-      buildOwnTemplateBar({
-        items,
-        selected: () => selected || applied,
-        refresh: () => {
-          renderRecent()
-          renderList()
-        },
-        say: (text) => (status.textContent = text),
-      }),
       el(
         'label',
         {

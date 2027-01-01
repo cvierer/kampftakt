@@ -33,8 +33,8 @@ vi.mock('./heroAutoMods.js', async (original) => ({
 }))
 
 const { buildDataFile } = await import('./dataFile.js')
-const { openMappingDialog } = await import('./heroTransfer.js')
-const { buildOwnTemplateBar, ownTemplateEntries } = await import('./ownTemplateBar.js')
+const { readSavedHeroes, saveHeroes } = await import('./savedHeroes.js')
+const { exportHeroes, importHeroes, openMappingDialog } = await import('./heroTransfer.js')
 
 const click = (label) =>
   [...document.querySelectorAll('button')].find((b) => b.textContent === label).click()
@@ -48,33 +48,35 @@ beforeEach(() => {
   ]
 })
 
-describe('Eigene Vorlagen: Leiste', () => {
-  const mount = () => {
-    const say = vi.fn()
-    const refresh = vi.fn()
-    document.body.append(
-      buildOwnTemplateBar({ items: scene, selected: () => '', refresh, say })
-    )
-    return { say, refresh }
-  }
-
-  it('speichert aus dem Token', async () => {
-    const { refresh } = mount()
-    click('Aus Token speichern')
-    click('Speichern')
-    await settle()
-    expect(ownTemplateEntries().map((t) => t.name)).toEqual(['own:Alrun'])
-    expect(refresh).toHaveBeenCalled()
+describe('Helden sichern und laden', () => {
+  it('sichert je Held einen Stand im Browser', () => {
+    exportHeroes(scene)
+    expect(readSavedHeroes().map((e) => e.name)).toEqual(['Alrun'])
+    expect(document.body.textContent).toContain('1 Held(en)')
   })
 
-  it('importiert eingefügten Text', () => {
-    mount()
-    click('Importieren')
-    document.querySelector('textarea').value = buildDataFile('templates', [
+  it('w\u00e4hlt passende Helden vor und f\u00fchrt zur Zuordnung', async () => {
+    saveHeroes([
+      { name: 'Alrun', data: { heroExLeMax: '40' } },
+      { name: 'Fremd', data: { heroExLeMax: '20' } },
+    ])
+    await importHeroes()
+    expect([...document.querySelectorAll('input[type=checkbox]')].map((b) => b.checked)).toEqual([
+      true,
+      false,
+    ])
+    click('Ausgew\u00e4hlte laden')
+    expect(document.querySelector('select').value).toBe('t1')
+  })
+
+  it('liest eingef\u00fcgten Text und zeigt Namen nur als Text', async () => {
+    await importHeroes()
+    document.querySelector('textarea').value = buildDataFile('heroes', [
       { name: '<b>X</b>', data: { heroExAt: '11' } },
     ])
-    click('Eingefügten Text laden')
-    expect(ownTemplateEntries()[0].name).toBe('own:<b>X</b>')
+    click('Eingef\u00fcgten Text laden')
+    click('Gelesene Helden zuordnen')
+    expect(document.body.textContent).toContain('<b>X</b>')
     expect(document.querySelector('b')).toBeNull()
   })
 })

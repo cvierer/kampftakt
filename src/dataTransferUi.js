@@ -1,6 +1,5 @@
 /**
- * Gemeinsame Fenster für Export (Datei oder Text) und Import.
- * Eigenes CSS, damit es auch im Vorlagen-Popover funktioniert.
+ * Gemeinsame Bausteine der Fenster zum Sichern und Laden.
  */
 import './dataTransfer.css'
 import { el } from './dom.js'
@@ -26,58 +25,44 @@ export function openIoDialog(title, ...children) {
   return { panel, close, say: (text) => (status.textContent = text) }
 }
 
-export function openExportDialog({ title, filename, text }) {
-  const area = el('textarea', { className: 'kampf-io__text', readOnly: true, value: text })
-  const save = button('Als Datei speichern', () => {
-    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
-    const link = el('a', { href: url, download: filename })
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 10000)
-    dialog.say('Download gestartet. Kommt keine Datei an: „Text kopieren“ nutzen.')
-  })
-  const copy = button('Text kopieren', async () => {
-    area.select()
-    try {
-      await navigator.clipboard.writeText(text)
-      dialog.say('Kopiert. In eine Textdatei einfügen und speichern.')
-    } catch {
-      dialog.say('Bitte den markierten Text mit Strg+C kopieren.')
-    }
-  })
-  const dialog = openIoDialog(title, save, copy, area)
+export function downloadText(filename, text) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
+  const link = el('a', { href: url, download: filename })
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 10000)
 }
 
 /**
- * @param {{ title: string, extra?: Node[], onText: (text: string, dialog: ReturnType<typeof openIoDialog>) => void }} opts
+ * Dateiauswahl (mehrere möglich) und Textfeld.
+ *
+ * @param {{ onText: (text: string) => void, onError: (message: string) => void }} opts
+ * @returns {Node[]}
  */
-export function openImportDialog({ title, extra = [], onText }) {
-  const run = (text) => {
+export function importControls({ onText, onError }) {
+  const run = (text, source) => {
     try {
-      onText(text, dialog)
+      onText(text)
     } catch (err) {
-      dialog.say(err.message)
+      onError(source ? `${source}: ${err.message}` : err.message)
     }
   }
-  const file = el('input', { type: 'file', accept: '.json,application/json,text/plain' })
+  const file = el('input', {
+    type: 'file',
+    accept: '.json,application/json,text/plain',
+    multiple: true,
+  })
   file.addEventListener('change', async () => {
-    const [picked] = file.files ?? []
-    if (!picked) return
-    if (picked.size > MAX_FILE_CHARS) dialog.say('Die Datei ist zu groß.')
-    else run(await picked.text())
+    for (const picked of Array.from(file.files ?? [])) {
+      if (picked.size > MAX_FILE_CHARS) onError(`${picked.name}: Die Datei ist zu groß.`)
+      else run(await picked.text(), picked.name)
+    }
     file.value = ''
   })
   const area = el('textarea', {
     className: 'kampf-io__text',
     placeholder: '… oder den Text hier einfügen',
   })
-  const dialog = openIoDialog(
-    title,
-    ...extra,
-    file,
-    area,
-    button('Eingefügten Text laden', () => run(area.value))
-  )
-  return dialog
+  return [file, area, button('Eingefügten Text laden', () => run(area.value))]
 }

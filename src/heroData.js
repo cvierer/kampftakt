@@ -9,7 +9,7 @@ import { normalizeSlot9Def, normalizeWappenDefs } from './wappenDefs.js'
 
 const ZONE_KEY = /^hz[A-Z][A-Za-z0-9_-]{0,30}?(Rs|W)$/
 
-/** Werte und Trefferzonen: das, was auch eine Vorlage ausmacht. */
+/** Werte und Trefferzonen: das, was eine Figur ausmacht. */
 const VALUE_KEYS = [
   ...TEMPLATE_VALUE_FIELDS.flatMap((f) => (f.keys.length > 1 ? [f.keys[1]] : f.keys)),
   K.HERO_EX_KE_MAX, K.HERO_EX_EXTRA_FIELD, K.HERO_EX_GW, K.HERO_EX_LO,
@@ -30,6 +30,7 @@ const SETTING_KEYS = [
   'heroBgColor', 'heroGroup', 'heroIniNegAngMode', 'heroActionPoolAng',
   'heroActionPoolAbw', 'heroActionPoolMax', 'modDisplayMode', 'heroFaMax', 'heroPaPenaltyAtPa',
   'heroIniNegActionsLost', 'heroExtraAngPhaseOffset', 'heroSecondAoPhaseOffset',
+  'lhActionsPerKr', 'lhTriggerIniStep',
 ]
 
 /** Aktueller Zustand; beim Laden abwählbar. */
@@ -99,17 +100,6 @@ export function sanitizeHeroData(raw) {
   return out
 }
 
-/** Anteil eines Heldendatensatzes, der eine Vorlage ausmacht. */
-export function templateDataFromHero(meta) {
-  const data = Object.fromEntries(
-    Object.entries(sanitizeHeroData(meta)).filter(([key]) => isValueKey(key))
-  )
-  if (data[K.HERO_EX_AE_MAX] === undefined && data[K.HERO_EX_SHOW_AE] === undefined) {
-    data[K.HERO_EX_SHOW_AE] = '0'
-  }
-  return data
-}
-
 function bumpRevision(m) {
   const rev = Number(m[K.HERO_EX_REV])
   m[K.HERO_EX_REV] = (Number.isFinite(rev) ? rev : 0) + 1
@@ -142,23 +132,5 @@ export function applyHeroData(m, data, { withState }) {
     if (withState || !isStateKey(key)) m[key] = value
   }
   fillCurrentFromMax(m)
-  bumpRevision(m)
-}
-
-/**
- * Eigene Vorlage anwenden. `fresh` = volle Werte, keine Wunden und Mods.
- *
- * @param {Record<string, unknown>} m
- * @param {{ name: string, data: Record<string, unknown> }} template
- * @param {{ fresh: boolean, w6: number }} opts
- */
-export function applyOwnTemplateToMeta(m, template, { fresh, w6 }) {
-  for (const key of Object.keys(m)) {
-    if (isValueKey(key) || (fresh && isStateKey(key))) delete m[key]
-  }
-  Object.assign(m, templateDataFromHero(template.data))
-  fillCurrentFromMax(m)
-  m[K.HERO_EX_W6] = String(w6)
-  m[K.HERO_EX_TEMPLATE] = `own:${template.name}`
   bumpRevision(m)
 }
