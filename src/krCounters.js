@@ -1,7 +1,8 @@
-﻿import OBR from '@owlbear-rodeo/sdk'
+import OBR from '@owlbear-rodeo/sdk'
 import { rawActionStamps } from './actionStampStore.js'
 import { extraActionAllowed } from './extraActionGate.js'
 import { isPaAtSwordBlocked } from './heroPlayerSettingsData.js'
+import { convertBlockedHint } from './krConvertExclusive.js'
 import { canEditSceneItem, isGmSync } from './editAccess.js'
 import {
   notifyKrSlotKindPatched,
@@ -966,7 +967,7 @@ export async function patchKrStepPrimarySlotKind(itemId, dir, opts = {}) {
     const iniLocked = isKrPrimarySwordLocked(meta, linkId)
     const nextKind = cycleKrPrimarySlotKindRespectingLocks(prevKind, dir, {
       iniLocked,
-      uoAllowed,
+      uoAllowed: uoAllowed && (Boolean(linkId) || !convertBlockedHint(meta, null, prevKind)),
     })
     if (prevKind === nextKind) {
       return { applied: false, kind: prevKind, prevKind, nextKind }
@@ -1031,6 +1032,7 @@ export async function patchKrCyclePrimarySlotKind(itemId, nextKind, opts = {}) {
     const slot = readZaoSlot(meta, linkId)
     const prev = readEffectiveZaoSlotKind(slot)
     if (prev === nextKind) return false
+    if (convertBlockedHint(meta, linkId, prev)) return false
     if (
       prev === 'uo' &&
       (nextKind === 'ang' || nextKind === 'sra') &&
@@ -1102,6 +1104,7 @@ export async function patchKrCyclePrimarySlotKind(itemId, nextKind, opts = {}) {
 
   const prev = readKrFirstSlotKind(meta)
   if (prev === nextKind) return false
+  if (nextKind === 'uo' && convertBlockedHint(meta, null, prev)) return false
   if (prev === 'uo' && abwSplitBlocksTransfer(meta)) return false
 
   if (nextKind === 'uo') {
@@ -1459,6 +1462,7 @@ export async function patchKrTransferAbwToZaoPrimary(
   const phases = normalizePhases(meta.phases)
   const linkRef = phases.links.find((l) => l.id === linkId)
   if (!zaoRootEligibleForLodgedScopedTransfer(linkRef)) return false
+  if (convertBlockedHint(meta, linkId, 'uo')) return false
 
   const slot = readZaoSlots(meta)[linkId]
   if (!slot?.lodgedAbw || slot.marks !== 0) return false

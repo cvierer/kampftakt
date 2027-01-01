@@ -7,7 +7,6 @@ import { marksFromChargeValue, normalizeKrDigit } from './krDigit.js'
 import {
   KR_ABW,
   KR_CONVERTED_SHIELD_SPENT,
-  KR_LH_SECOND_ACTION_LEFT,
   KR_LH_VOID_BY_TRANSFER,
   KR_PRIMARY_VOID_BY_ABW_TRANSFER,
 } from './krMetaKeys.js'
@@ -38,9 +37,7 @@ export function readPaPenaltyAtPa(meta) {
  * @returns {number} anzuzeigende Erschwernis; 0 = keine Markierung
  */
 export function shieldPaPenaltyValue(meta) {
-  return hasConvertedShield(meta) || meta?.[KR_LH_SECOND_ACTION_LEFT]
-    ? readPaPenaltyAtPa(meta)
-    : 0
+  return hasConvertedShield(meta) ? readPaPenaltyAtPa(meta) : 0
 }
 
 /**

@@ -47,6 +47,7 @@ import { setupCombatControls } from './combatControls.js'
 import {
   DEFAULT_TRACKER_KR_COUNTERS,
   patchKrCyclePrimarySlotKind,
+  patchKrStepPrimarySlotKind,
   patchKrStampAbwFromCharge,
   patchKrStampParadeExtraFromCharge,
   patchKrTransferAbwToPrimary,
@@ -332,11 +333,11 @@ describe('Randfälle', () => {
     expect(getCombat().currentItemId).toBe('B')
   })
 
-  it('die nach der L.H. verbleibende Parade ist um 4 erschwert', async () => {
+  it('die nach der L.H. verbleibende Parade ist nicht erschwert', async () => {
     await startCombat()
     await startLh(1)
     await step('next')
-    expect(shieldPaPenaltyValue(meta('A'))).toBe(4)
+    expect(shieldPaPenaltyValue(meta('A'))).toBe(0)
   })
 
   it('L.H.-Stempel entfernen gibt keine verbrauchte Aktion zurück', async () => {
@@ -456,5 +457,27 @@ describe('Offene INI-Änderung', () => {
     Object.assign(meta('A'), { heroExIb: '11', heroExBe: '4', heroExW6: '4', iniCalcBase: 13 })
     await step('toggle')
     expect(meta('A').initiative).toBe('13')
+  })
+})
+describe('Umwandeln nur in eine Richtung', () => {
+  const cycle = (kind, linkId) => patchKrCyclePrimarySlotKind('A', kind, { linkId })
+
+  it('obere Aktion zur Parade: das 2.AO bleibt leer', async () => {
+    await startCombat()
+    expect(await cycle('uo')).toBe(true)
+    expect(await cycle('ang', secondActionId())).toBe(false)
+    expect(shieldPaPenaltyValue(meta('A'))).toBe(4)
+    expect(marks('krAbw')).toBe(2)
+  })
+
+  it('2.AO gefüllt: oben lässt sich erst nach dem Zurücknehmen leeren', async () => {
+    await startCombat()
+    expect(await cycle('ang', secondActionId())).toBe(true)
+    expect(await cycle('uo')).toBe(false)
+    for (let i = 0; i < 4; i++) await patchKrStepPrimarySlotKind('A', 'next')
+    expect(meta('A').krFirstSlotKind ?? 'ang').not.toBe('uo')
+    expect(shieldPaPenaltyValue(meta('A'))).toBe(0)
+    expect(await cycle('uo', secondActionId())).toBe(true)
+    expect(await cycle('uo')).toBe(true)
   })
 })

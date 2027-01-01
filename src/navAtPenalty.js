@@ -8,7 +8,6 @@ import { HERO_EX_MODS } from './heroExMods.js'
 import { readZaoSlot, readEffectiveZaoSlotKind } from './krZaoSlots.js'
 import {
   KR_ABW,
-  KR_LH_SECOND_ACTION_LEFT,
   KR_ZAO_SLOTS,
 } from './krMetaKeys.js'
 import { readKrParadeExtraSlots } from './krCounterRead.js'
@@ -136,10 +135,7 @@ export function shieldPaPenaltyMod(meta, combat) {
   const value = shieldPaPenaltyValue(meta)
   if (value <= 0 || lhBlocksDefense(meta)) return null
   if (marksFromChargeValue(normalizeKrDigit(meta[KR_ABW])) < 1) return null
-  /* Nach einer L.H. ist die übrige Aktion selbst die erschwerte. */
-  if (!meta[KR_LH_SECOND_ACTION_LEFT] && regularShieldCount(meta) > 0) {
-    return null
-  }
+  if (regularShieldCount(meta) > 0) return null
   const paradeLoaded =
     meta.krExtraChoiceUsed !== 'ang' &&
     readKrParadeExtraSlots(meta).includes(0)

@@ -287,6 +287,7 @@ import {
   registerLhCommitRenderFlush,
 } from './lhEngine.js'
 import { runAfterCombatUpdates } from './combatLifecycle.js'
+import { convertBlockedHint } from './krConvertExclusive.js'
 import { markIniCalcBase, syncIniPendingMarks } from './iniPending.js'
 import { sceneHasLhContext } from './lhFeature.js'
 import { sceneHasHeroExMods } from './heroExFeature.js'
@@ -2070,6 +2071,11 @@ function syncKrPrimaryShellKindVisual(els, kind, trackerMeta, ctx) {
   main.classList.toggle('init-kr-primary-main--inert', clickEffect === 'none')
   const convertHintText = heroConvertHintTooltip(convertHint, convertAllowedByLock)
   shell.classList.toggle('init-kr-primary-shell--convert-hint', Boolean(convertHint))
+  const blockedHint = convertBlockedHint(
+    trackerMeta,
+    isZaoSlot ? zaoSlotOverride?.linkId : null,
+    kind
+  )
   exec.title = canEdit
     ? convertHintText
       ? convertHintText
@@ -2081,8 +2087,9 @@ function syncKrPrimaryShellKindVisual(els, kind, trackerMeta, ctx) {
             : `${primaryTooltipLabel}: wird bei der Navigation automatisch abgeschlossen (nur Anzeige).`
           : `${primaryTooltipLabel}: Klick wechselt die Aktion; Stempel bei der Navigation.`
     : `${primaryTooltipLabel} (nur Anzeige)`
+  if (canEdit && blockedHint) exec.title = blockedHint
 
-  const switchTitleSuffix = iniLocked ? iniLockHint : ''
+  const switchTitleSuffix = (iniLocked ? iniLockHint : '') + (blockedHint ? ` - ${blockedHint}` : '')
   if (prevBtn) {
     prevBtn.title = `Vorige Aktion (${kindLabelLong})${switchTitleSuffix}`
   }
@@ -2521,6 +2528,17 @@ function appendKrPrimarySplitCell(
       }
       return
     }
+    /* Gesperrtes 2.AO: keine Vorschau, die gleich zurueckspringen wuerde. */
+    if (
+      isZaoSlot &&
+      convertBlockedHint(
+        freshMetaForLhCheck,
+        linkIdForSwitch,
+        resolveKrPrimarySlotKind(freshMetaForLhCheck, linkIdForSwitch)
+      )
+    ) {
+      return
+    }
     // Optimistisches UI: Icon/Tooltip sofort auf das voraussichtliche Ziel-Kind
     // setzen, BEVOR der OBR-Roundtrip laeuft — Umwandeln fuehlt sich dadurch
     // deutlich schneller an. Rein visuelle Vorschau auf Basis des bereits
@@ -2538,7 +2556,8 @@ function appendKrPrimarySplitCell(
         {
           iniLocked: isKrPrimarySwordLocked(trackerMeta, linkIdForSwitch),
           uoAllowed:
-            motherEndBypassForSwitch || isConvertAllowedLive(trackerMeta),
+            (motherEndBypassForSwitch || isConvertAllowedLive(trackerMeta)) &&
+            (isZaoSlot || !convertBlockedHint(freshMetaForLhCheck, null, shownKind)),
         }
       )
       if (optimisticKind && optimisticKind !== shownKind) {
@@ -2565,7 +2584,8 @@ function appendKrPrimarySplitCell(
       const startKind = resolveKrPrimarySlotKind(freshMeta, linkIdForSwitch)
       // Bei Mutter-Ende: uo im Cycle immer erlauben, Convert-Lock uebergehen.
       const canConvertToUo =
-        motherEndBypassForSwitch || isConvertAllowedLive(freshMeta)
+        (motherEndBypassForSwitch || isConvertAllowedLive(freshMeta)) &&
+        (isZaoSlot || !convertBlockedHint(freshMeta, null, startKind))
       const step = enqueueKrPrimarySwitchStep(switchSessionKey, dir, {
         itemId: ownerItemId,
         linkId: linkIdForSwitch,

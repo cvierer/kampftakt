@@ -122,7 +122,7 @@ describe('shieldPaPenaltyMod', () => {
   it('gilt, sobald nur das erschwerte Schild uebrig ist', () => {
     expect(delta(converted())).toBe(-4)
     expect(delta(converted({ heroPaPenaltyAtPa: 2 }))).toBe(-2)
-    expect(delta({ krLhSecondActionLeft: true, krAbw: 0 })).toBe(-4)
+    expect(delta({ krLhSecondActionLeft: true, krAbw: 1 })).toBe(0)
   })
 
   it.each([
