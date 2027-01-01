@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const env = vi.hoisted(() => {
-  const state = { items: [], room: {} }
+  const state = { items: [], room: {}, failItemWrites: false, notices: [] }
   const clone = (v) => structuredClone(v)
   const sdk = {
+    notification: { show: async (text) => void state.notices.push(text) },
     player: {
       getRole: async () => 'GM',
       getId: async () => 'gm',
@@ -25,6 +26,7 @@ const env = vi.hoisted(() => {
           return filter ? all.filter(filter) : all
         },
         updateItems: async (ids, fn) => {
+          if (state.failItemWrites) throw new Error('timeout')
           const wanted = ids.map((x) => (typeof x === 'string' ? x : x.id))
           const drafts = clone(state.items.filter((i) => wanted.includes(i.id)))
           fn(drafts)
@@ -59,6 +61,9 @@ import { cancelLh, startOrCancelLh } from './lhEngine.js'
 import { runLongHandlungAfterCombatUpdate } from './longHandlung.js'
 import { patchRoomSettings } from './roomSettings.js'
 import { TRACKER_ITEM_META_KEY } from './participants.js'
+import { forgetNavOrder } from './navOrderMemory.js'
+import { MANUAL_INI_TIE_OVERRIDE_KEY } from './manualIniTieOverrides.js'
+import { cleanupRoomOrderData, warnIfRoomNearlyFull } from './roomStorage.js'
 import { shieldPaPenaltyValue } from './shieldPaPenalty.js'
 
 const handlers = {}
@@ -479,5 +484,65 @@ describe('Umwandeln nur in eine Richtung', () => {
     expect(shieldPaPenaltyValue(meta('A'))).toBe(0)
     expect(await cycle('uo', secondActionId())).toBe(true)
     expect(await cycle('uo')).toBe(true)
+  })
+})
+
+describe('Absicherung gegen Hänger und Fehler', () => {
+  beforeEach(() => {
+    env.state.failItemWrites = false
+    env.state.notices = []
+  })
+
+  it.each(['next', 'prev'])('aktive Figur weg, Reihenfolge unbekannt: %s hängt nicht', async (dir) => {
+    await startCombat()
+    const gone = getCombat().currentItemId
+    env.state.items = env.state.items.filter((i) => i.id !== gone)
+    forgetNavOrder()
+    await step(dir)
+    expect(getCombat().currentItemId).toContain('roundStart')
+    expect(env.state.notices.join()).toContain('gibt es nicht mehr')
+    await step('next')
+    expect(getCombat().currentItemId).toBe('B')
+  })
+
+  it('Schreibfehler beim Rundenwechsel: Meldung, erneutes Weiter füllt auf', async () => {
+    await startCombat()
+    for (let i = 0; i < 20 && !getCombat().roundIntroPending; i++) await step('next')
+    expect(getCombat().roundIntroPending).toBe(true)
+    for (const item of env.state.items) item.metadata[TRACKER_ITEM_META_KEY].krAbw = 0
+
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    env.state.failItemWrites = true
+    await step('next')
+    env.state.failItemWrites = false
+    log.mockRestore()
+    expect(getCombat()).toMatchObject({ round: 1, roundIntroPending: true })
+    expect(env.state.notices.join()).toContain('Nicht gespeichert')
+
+    await step('next')
+    expect(getCombat().round).toBe(2)
+    expect(marks('krAbw')).toBe(1)
+  })
+
+  it('warnt erst bei knappem Raumspeicher', async () => {
+    env.state.room = {}
+    await warnIfRoomNearlyFull()
+    expect(env.state.notices).toEqual([])
+    env.state.room.filler = 'x'.repeat(13000)
+    await warnIfRoomNearlyFull()
+    expect(env.state.notices.join()).toContain('voll')
+  })
+
+  it('Kampfende räumt Reihenfolgen weg, Gleichstände nur bei Platzmangel', async () => {
+    await startCombat()
+    const order = 'kampftakt.tracker/fullIniTieOrder'
+    env.state.room[order] = { 12: ['token|A'] }
+    env.state.room[MANUAL_INI_TIE_OVERRIDE_KEY] = ['A|B', 'A|weg']
+    await cleanupRoomOrderData()
+    expect(env.state.room[order]).toBeUndefined()
+    expect(env.state.room[MANUAL_INI_TIE_OVERRIDE_KEY]).toEqual(['A|B', 'A|weg'])
+    env.state.room.filler = 'x'.repeat(13000)
+    await cleanupRoomOrderData()
+    expect(env.state.room[MANUAL_INI_TIE_OVERRIDE_KEY]).toEqual(['A|B'])
   })
 })

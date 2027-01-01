@@ -52,6 +52,7 @@ import {
   rememberedNeighbor,
   rememberNavOrder,
 } from './navOrderMemory.js'
+import { cleanupRoomOrderData, warnIfRoomNearlyFull } from './roomStorage.js'
 
 async function combatTurnSteps() {
   const c = getCombat()
@@ -103,6 +104,23 @@ async function moveToStep(cur, combat, nextStep) {
   if (!wasStepDone(combat)) await maybeAutoStampAtCurrentStep(cur, combat)
   markStepDone(combat)
   await patchCombat({ ...combatPatchForStep(nextStep), round: combat.round })
+}
+
+/** Die aktive Zeile ist nicht auffindbar: ab Rundenbeginn weiter statt hängen. */
+async function restartAtRoundStart(steps) {
+  const start = steps.find((s) => s.kind === 'roundStart')
+  if (!start) return
+  await patchCombat({ ...combatPatchForStep(start), round: getCombat().round })
+  void OBR.notification?.show(
+    'Die aktive Zeile gibt es nicht mehr. Weiter ab Beginn der Kampfrunde.',
+    'WARNING'
+  )
+}
+
+/** Fehler beim Speichern sichtbar machen, statt still stehen zu bleiben. */
+function reportSaveError(err) {
+  console.error('[kampftakt] Kampfsteuerung', err)
+  void OBR.notification?.show('Nicht gespeichert. Bitte erneut versuchen.', 'ERROR')
 }
 
 /** Navigationsuntergrenze: nicht vor „Beginn der Kampfrunde 1“. */
@@ -228,6 +246,11 @@ export async function setupCombatControls(root) {
       } catch {
         /* ignore */
       }
+      try {
+        await cleanupRoomOrderData()
+      } catch {
+        /* ignore */
+      }
       await patchCombat({
         started: false,
         round: 1,
@@ -275,6 +298,7 @@ export async function setupCombatControls(root) {
     clearNavProgress()
     markRoundStarted(1)
     await rememberCurrentOrder()
+    await warnIfRoomNearlyFull()
   }
 
   const rememberCurrentOrder = async () => {
@@ -286,7 +310,7 @@ export async function setupCombatControls(root) {
 
   /** @param {() => Promise<void>} fn */
   const enqueueCombatNav = (fn) => {
-    combatNavChain = combatNavChain.then(fn, fn)
+    combatNavChain = combatNavChain.then(fn).catch(reportSaveError)
     return combatNavChain
   }
 
@@ -307,6 +331,8 @@ export async function setupCombatControls(root) {
         typeof c0.roundIntroPrevRound === 'number' && c0.roundIntroPrevRound >= 1
           ? c0.roundIntroPrevRound + 1
           : c0.round + 1
+      /* Vor dem Auffüllen ist der Raumspeicher am vollsten. */
+      await warnIfRoomNearlyFull()
       // Schon begonnene Runde (nach „Zurück“): nur dorthin wechseln.
       const revisit = wasRoundStarted(targetRound)
       beginCombatNavMutation()
@@ -335,8 +361,14 @@ export async function setupCombatControls(root) {
         { keepRows: revisit }
       )
       if (revisit) return
+      try {
+        await resetAllKrCountersInScene({ targetRound })
+      } catch (err) {
+        /* Zurück zum offenen Rundenwechsel, damit „Weiter“ neu auffüllt. */
+        await patchCombat(c0)
+        throw err
+      }
       markRoundStarted(targetRound)
-      await resetAllKrCountersInScene({ targetRound })
       try {
         await applyAllPendingIni(targetRound)
       } catch {
@@ -395,6 +427,7 @@ export async function setupCombatControls(root) {
         }
         idxRetry = findCombatStepIndexLoose(stepsRetry, cRetry)
         if (idxRetry < 0) {
+          await restartAtRoundStart(stepsRetry)
           return
         }
       }
@@ -484,6 +517,7 @@ export async function setupCombatControls(root) {
       if (idxRetry < 0) {
         idxRetry = findCombatStepIndexLoose(stepsRetry, cRetry)
         if (idxRetry < 0) {
+          await restartAtRoundStart(stepsRetry)
           return
         }
       }
@@ -499,7 +533,10 @@ export async function setupCombatControls(root) {
 
   const applyCombatPrev = () => enqueueCombatNav(applyCombatPrevCore)
 
-  btnToggle?.addEventListener('click', () => void applyCombatStartStop())
+  btnToggle?.addEventListener(
+    'click',
+    () => void applyCombatStartStop().catch(reportSaveError)
+  )
 
   btnNext?.addEventListener('click', () => void applyCombatNext())
 

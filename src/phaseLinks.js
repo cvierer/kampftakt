@@ -1,4 +1,4 @@
-﻿import OBR from '@owlbear-rodeo/sdk'
+import OBR from '@owlbear-rodeo/sdk'
 import { isGmSync } from './editAccess.js'
 import {
   compareInitiativeRows,
@@ -23,8 +23,8 @@ import {
 } from './manualIniTieOverrides.js'
 import { shouldHideEmptySecondActionRow } from './convertLockViewer.js'
 
-const ZAO_ROOT_TIE_ORDER_KEY = `${TRACKER_ID}/zaoRootTieOrder`
-const FULL_INI_TIE_ORDER_KEY = `${TRACKER_ID}/fullIniTieOrder`
+export const ZAO_ROOT_TIE_ORDER_KEY = `${TRACKER_ID}/zaoRootTieOrder`
+export const FULL_INI_TIE_ORDER_KEY = `${TRACKER_ID}/fullIniTieOrder`
 
 import { ROUND_END_STEP_ID, ROUND_START_STEP_ID } from './combatStepIds.js'
 

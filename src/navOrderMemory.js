@@ -6,7 +6,30 @@
 import OBR from '@owlbear-rodeo/sdk'
 import { TRACKER_ITEM_META_KEY } from './participants.js'
 
+/* Im Browser der Spielleitung, damit die Reihenfolge das Neuladen übersteht. */
+const STORAGE_KEY = 'kampftakt_nav_order_v1'
+
 let memory = null
+
+function store(next) {
+  memory = next
+  try {
+    if (next) localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+    else localStorage.removeItem(STORAGE_KEY)
+  } catch {
+    /* ohne Speicher gilt nur der Stand dieser Sitzung */
+  }
+}
+
+function recall() {
+  if (memory) return memory
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null')
+    return Array.isArray(raw?.keys) ? raw : null
+  } catch {
+    return null
+  }
+}
 
 const positionKey = (c) =>
   `${c.round}|${c.currentItemId}|${c.currentPhaseLinkId || ''}`
@@ -36,15 +59,15 @@ export async function rememberNavOrder(combat, steps) {
   if (!combat?.started || combat.roundIntroPending || !steps?.length) return
   const keys = steps.map(stepKey)
   if (!keys.includes(combatStepKey(combat))) return
-  memory = {
+  store({
     position: positionKey(combat),
     keys,
     signature: await activeSignature(combat),
-  }
+  })
 }
 
 export function forgetNavOrder() {
-  memory = null
+  store(null)
 }
 
 /**
@@ -54,19 +77,20 @@ export function forgetNavOrder() {
  * @param {1 | -1} direction
  */
 export async function rememberedNeighbor(combat, steps, direction) {
-  if (!memory || memory.position !== positionKey(combat)) return null
+  const known = recall()
+  if (!known || known.position !== positionKey(combat)) return null
   const current = combatStepKey(combat)
   const present = steps.some((s) => stepKey(s) === current)
-  if (present && (await activeSignature(combat)) === memory.signature) {
+  if (present && (await activeSignature(combat)) === known.signature) {
     return null
   }
   const byKey = new Map(steps.map((s) => [stepKey(s), s]))
   for (
-    let i = memory.keys.indexOf(current) + direction;
-    i >= 0 && i < memory.keys.length;
+    let i = known.keys.indexOf(current) + direction;
+    i >= 0 && i < known.keys.length;
     i += direction
   ) {
-    const step = byKey.get(memory.keys[i])
+    const step = byKey.get(known.keys[i])
     if (step) return step
   }
   return null

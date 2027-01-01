@@ -9,7 +9,7 @@ import { TRACKER_ID } from './participants.js'
  * zuletzt über die Reihenfolge-Tausch-Pfeile (oder per Drag&Drop) festgelegte
  * Reihenfolge gilt dann ab dann für alle weiteren Kampfrunden.
  */
-const MANUAL_INI_TIE_OVERRIDE_KEY = `${TRACKER_ID}/manualIniTieOverridePairs`
+export const MANUAL_INI_TIE_OVERRIDE_KEY = `${TRACKER_ID}/manualIniTieOverridePairs`
 
 /** @type {Set<string>} */
 let cache = new Set()
