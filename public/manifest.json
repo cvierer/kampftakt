@@ -1,0 +1,14 @@
+{
+  "name": "Kampftakt",
+  "version": "1.0.2",
+  "manifest_version": 1,
+  "description": "[v1.0.2] Kampfliste und Initiative für Charakter-Tokens (CHARACTER). Inoffiziell und kostenlos.",
+  "background_url": "/background.html",
+  "action": {
+    "title": "Kampftakt",
+    "icon": "/action-kampf-list-sword-down.svg",
+    "popover": "/index.html",
+    "height": 800,
+    "width": 600
+  }
+}

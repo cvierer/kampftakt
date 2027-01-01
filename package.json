@@ -1,0 +1,26 @@
+{
+  "name": "kampftakt",
+  "version": "1.0.2",
+  "description": "[v1.0.2] Owlbear-Rodeo-Erweiterung: Kampfliste und Initiative für Charakter-Tokens.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:preview": "vite --host --port 5173 --strictPort --open /",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node scripts/check-import-boundaries.mjs && vitest run",
+    "test:watch": "vitest",
+    "test:lh-contract": "vitest run src/lh.contract.test.js src/lhMeta.test.js src/lhExpiry2aoNav.test.js src/lhStampListSync.test.js src/lhNavCounterSync.test.js src/longHandlung.test.js",
+    "ci": "npm test && npm run build"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
+    "happy-dom": "^20.10.6",
+    "vite": "^8.0.1",
+    "vitest": "^3.2.4"
+  },
+  "dependencies": {
+    "@owlbear-rodeo/sdk": "^3.1.0"
+  }
+}

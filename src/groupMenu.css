@@ -1,0 +1,39 @@
+/* Gruppenwahl: eigenständig, damit die Einbettung ohne style.css auskommt. */
+.kampf-group-page {
+  margin: 0;
+  background: #222639;
+}
+
+.kampf-group {
+  display: flex;
+  gap: 4px;
+  box-sizing: border-box;
+  height: 48px;
+  padding: 8px;
+}
+
+.kampf-group__label {
+  align-self: center;
+  color: #f1ece2;
+  font: 13px/1 system-ui, sans-serif;
+}
+
+.kampf-group__btn {
+  flex: 1;
+  border: 1px solid rgba(224, 156, 34, 0.45);
+  border-radius: 4px;
+  background: transparent;
+  color: #f1ece2;
+  font: 13px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.kampf-group__btn:hover {
+  background: rgba(224, 156, 34, 0.2);
+}
+
+.kampf-group__btn[aria-pressed='true'] {
+  background: #e09c22;
+  color: #222639;
+  font-weight: 700;
+}
