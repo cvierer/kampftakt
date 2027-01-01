@@ -10,7 +10,7 @@ import {
   updateLastSafeLeIfSafe,
 } from './heroAutoMods.js'
 import { HERO_EX_LE, HERO_EX_REV } from './heroExMetaKeys.js'
-import { HERO_EX_MODS, readHeroExMods } from './heroExMods.js'
+import { HERO_EX_MODS, INI_BALANCE_BUNDLE_ID, readHeroExMods } from './heroExMods.js'
 import { TRACKER_ITEM_META_KEY, ZONE_ENTRY_KEY } from './participants.js'
 
 /** Letzte Kampfrunde, für die der Blutverlust gebucht wurde. */
@@ -87,7 +87,7 @@ export async function advanceHeroModsAfterNav(items, ctx) {
 
 /**
  * Mods auf einen neuen Kampf umstellen: Zählung ab Runde 1; am Kampfende
- * entfallen befristete Mods samt gekoppelten Ableitungen.
+ * entfallen befristete Mods samt gekoppelten Ableitungen und der INI-Ausgleich.
  *
  * @param {Record<string, unknown>} m Tracker-Meta (mutiert)
  */
@@ -97,7 +97,9 @@ export function resetHeroModsInMeta(m, { removeTimed }) {
   delete m[ZONE_ENTRY_KEY]
   const mods = readHeroExMods(m)
   if (mods.length === 0) return
-  const expired = removeTimed ? mods.filter((x) => x.permanent !== true) : []
+  const expired = removeTimed
+    ? mods.filter((x) => x.permanent !== true || x.bundleId === INI_BALANCE_BUNDLE_ID)
+    : []
   const goneIds = new Set(expired.map((x) => x.id))
   const goneBundles = new Set(expired.map((x) => x.bundleId).filter(Boolean))
   const keep = mods

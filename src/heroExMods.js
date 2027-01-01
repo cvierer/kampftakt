@@ -39,6 +39,9 @@ import {
 
 export const HERO_EX_MODS = 'heroExMods'
 
+/** IB-Mod, der eine eingetragene INI mit IB − BE + W6 in Einklang bringt. */
+export const INI_BALANCE_BUNDLE_ID = 'ini-ausgleich'
+
 /** Max. gleichzeitige Mod-Elemente wie im Heldenblock-Streifen (Buendel zaehlt als eins). */
 export const MAX_HERO_EX_MOD_UI_SLOTS = 15
 

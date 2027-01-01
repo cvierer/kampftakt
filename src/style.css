@@ -10645,14 +10645,20 @@ select.init-row-extra-select {
   cursor: not-allowed;
 }
 
-/* „!“ an der Ecke des INI-Felds: Änderung noch nicht verrechnet. */
+/* „!“ in der Spalte vor Versatzzahl und INI-Feld. Absolut, damit es die
+   Spaltenverteilung der Zeile nicht verschiebt; den Platz hält .init-col-lh frei. */
+.init-row-main:has(> .init-row-ini-pending) > .init-col-lh {
+  padding-right: calc(0.95rem * var(--init-ui-scale));
+}
+
 .init-row-main > .init-row-ini-pending {
   position: absolute;
-  grid-column: 5;
+  grid-column: 4;
   grid-row: 1;
-  top: calc(-0.2rem * var(--init-ui-scale));
-  right: calc(-0.2rem * var(--init-ui-scale));
-  z-index: 21;
+  top: 50%;
+  right: var(--init-lh-ini-gap);
+  transform: translateY(-50%);
+  z-index: 85;
   width: calc(0.8rem * var(--init-ui-scale));
   height: calc(0.8rem * var(--init-ui-scale));
   padding: 0;
@@ -10664,6 +10670,11 @@ select.init-row-extra-select {
   font-weight: 800;
   line-height: 1;
   cursor: pointer;
+}
+
+/* Orange: eingetragene INI passt nicht zur Rechnung. */
+.init-row-main > .init-row-ini-pending--balance {
+  background: #d97706;
 }
 
 .init-row-main > .init-row-ini-pending:disabled {

@@ -55,11 +55,15 @@ export function applyIbBeModsForIniCompute(
   if (ownerIni == null || typeof adjustFn !== 'function') {
     return { ib: ibEff, be: beEff }
   }
-  const ibNum = Number(String(ibEff).replace(',', '.'))
+  const plus = ibEff.match(/^(-?\d+)\s*\+\s*(-?\d+)$/)
+  const ibNum = plus
+    ? Number(plus[1]) + Number(plus[2])
+    : Number(ibEff.replace(',', '.'))
   const beNum = Number(String(beEff).replace(',', '.'))
   if (Number.isFinite(ibNum)) {
     const dIb = adjustFn(meta, 'ib', ibNum, ownerIni, round, navIni)
-    if (Number.isFinite(dIb)) ibEff = String(ibNum + dIb)
+    /* „a+b“ bleibt ohne Mod unverändert stehen. */
+    if (Number.isFinite(dIb) && dIb !== 0) ibEff = String(ibNum + dIb)
   }
   if (Number.isFinite(beNum)) {
     const dBe = adjustFn(meta, 'be', beNum, ownerIni, round, navIni)

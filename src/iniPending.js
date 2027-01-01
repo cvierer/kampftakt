@@ -3,13 +3,21 @@
  * IB − BE + W6 in dem Moment ergab. Weicht die Rechnung später davon ab, zeigt
  * das INI-Feld ein „!“. Verrechnet wird nur die Differenz, damit von Hand
  * gesetzte Werte erhalten bleiben.
+ *
+ * Umgekehrt: Wurde eine INI eingetragen, die nicht zur Rechnung passt, zeigt
+ * ein oranges „!“ das an; ein Klick gleicht die Differenz per IB-Mod aus.
  */
 import OBR from '@owlbear-rodeo/sdk'
 import { getCombat } from './combatRoom.js'
 import { canEditSceneItem, isGmSync } from './editAccess.js'
 import { readNavIniForModPatchDom } from './heroAutoMods.js'
 import { HERO_EX_BE, HERO_EX_IB, HERO_EX_W6 } from './heroExMetaKeys.js'
-import { effectiveAdjustmentForField } from './heroExMods.js'
+import {
+  buildHeroExModRecord,
+  effectiveAdjustmentForField,
+  HERO_EX_MODS,
+  INI_BALANCE_BUNDLE_ID,
+} from './heroExMods.js'
 import { applyIbBeModsForIniCompute, computeIniFromIbBeW6 } from './iniCompute.js'
 import { applyIniNegativePoolShiftForMetaMutation } from './krCounters.js'
 import { applyIniLockCharges, isHeroIniBelowZero } from './krIniLock.js'
@@ -90,6 +98,62 @@ export function applyPendingIniToMeta(m, ctx = currentContext()) {
   return true
 }
 
+/** @returns {{ ini: number, calc: number, diff: number } | null} */
+export function iniMismatch(meta, ctx = currentContext()) {
+  const raw = String(meta?.initiative ?? '').trim().replace(',', '.')
+  const ini = Number(raw)
+  if (raw === '' || !Number.isFinite(ini)) return null
+  const calc = calculatedIni(meta, ctx)
+  if (calc === null) return null
+  /* Nachkommastellen dienen nur der Reihenfolge. */
+  const diff = Math.trunc(ini) - calc
+  return diff === 0 ? null : { ini, calc, diff }
+}
+
+/**
+ * Gleicht die Rechnung an die eingetragene INI an; die INI selbst bleibt.
+ * Je Held gibt es nur einen Ausgleichs-Mod.
+ *
+ * @returns {boolean} true wenn der Mod geändert wurde
+ */
+export function balanceIniInMeta(m, ctx = currentContext()) {
+  const mismatch = iniMismatch(m, ctx)
+  if (!mismatch) return false
+  const mods = Array.isArray(m[HERO_EX_MODS]) ? m[HERO_EX_MODS] : []
+  const old = mods.find((x) => x?.bundleId === INI_BALANCE_BUNDLE_ID)
+  const rest = mods.filter((x) => x !== old)
+  const delta = (Number(old?.delta) || 0) + mismatch.diff
+  if (delta !== 0) {
+    const next = buildHeroExModRecord({
+      field: 'ib',
+      delta,
+      duration: 99,
+      permanent: true,
+      label: 'INI-Ausgleich',
+      bundleId: INI_BALANCE_BUNDLE_ID,
+      currentRound: ctx.round,
+      currentNavIni: ctx.navIni,
+    })
+    if (!next) return false
+    rest.push(old ? { ...next, id: old.id } : next)
+  }
+  if (rest.length === 0) delete m[HERO_EX_MODS]
+  else m[HERO_EX_MODS] = rest
+  /* Der Ausgleich ist in der INI schon enthalten. */
+  const calc = calculatedIni(m, ctx)
+  if (calc !== null) m[INI_CALC_BASE] = calc
+  return true
+}
+
+async function writeIniBalance(id, ctx) {
+  await OBR.scene.items.updateItems([id], (drafts) => {
+    for (const d of drafts) {
+      const m = d.metadata[TRACKER_ITEM_META_KEY]
+      if (m) balanceIniInMeta(m, ctx)
+    }
+  })
+}
+
 async function writePendingIni(ids, ctx) {
   await OBR.scene.items.updateItems(ids, (drafts) => {
     for (const d of drafts) {
@@ -117,20 +181,25 @@ function createMark() {
   mark.addEventListener('click', (e) => {
     e.preventDefault()
     e.stopPropagation()
-    void writePendingIni([mark.dataset.ownerId], currentContext())
+    const { kind, ownerId } = mark.dataset
+    if (kind === 'balance') void writeIniBalance(ownerId, currentContext())
+    else void writePendingIni([ownerId], currentContext())
   })
   return mark
 }
 
 /**
- * „!“ an den INI-Feldern der Heldenzeilen und ihrer Aktionsphasen setzen bzw.
- * entfernen. Nur im Kampf, nur für SL und Besitzer.
+ * „!“ vor den INI-Feldern der Heldenzeilen und ihrer Aktionsphasen setzen bzw.
+ * entfernen. Nur im Kampf, sichtbar für SL und Besitzer, anklickbar für die SL.
+ * Rot: Werte geändert, INI noch nicht verrechnet. Orange: INI passt nicht zur
+ * Rechnung.
  *
  * @param {HTMLElement} listRoot
  * @param {any[]} items
  */
 export function syncIniPendingMarks(listRoot, items) {
   const ctx = currentContext()
+  const gm = isGmSync()
   const byId = new Map((items ?? []).map((i) => [i.id, i]))
   for (const li of listRoot.querySelectorAll('li.init-row')) {
     const ownerId = li.dataset.phaseOwnerId ?? li.dataset.itemId
@@ -139,28 +208,37 @@ export function syncIniPendingMarks(listRoot, items) {
     if (!ownerId || !input) continue
     const item = byId.get(ownerId)
     /* Die Ziel-INI nach einer L.H. ist fest und wandert nicht mit. */
-    const pending =
+    const visible =
       ctx.round != null &&
       li.dataset.phaseLinkId !== LH_DONE_STEP_ID &&
       canEditSceneItem(item)
-        ? pendingIniChange(item.metadata?.[TRACKER_ITEM_META_KEY], ctx)
-        : null
+    const meta = item?.metadata?.[TRACKER_ITEM_META_KEY]
+    const pending = visible ? pendingIniChange(meta, ctx) : null
+    const mismatch = visible && !pending ? iniMismatch(meta, ctx) : null
     let mark = main.querySelector(':scope > .init-row-ini-pending')
-    if (!pending) {
+    if (!pending && !mismatch) {
       mark?.remove()
       continue
     }
     if (!mark) main.appendChild((mark = createMark()))
-    const shown = Number(String(input.value).replace(',', '.'))
-    const isPhase = Boolean(li.dataset.phaseOwnerId)
-    const from = isPhase ? shown : pending.from
-    const to = isPhase ? shown + pending.to - pending.from : pending.to
-    const gm = isGmSync()
     mark.dataset.ownerId = ownerId
+    mark.dataset.kind = pending ? 'pending' : 'balance'
+    mark.classList.toggle('init-row-ini-pending--balance', !pending)
     mark.disabled = !gm
-    mark.title =
-      `INI geändert: ${from} → ${to}. Gilt ab der nächsten Kampfrunde` +
-      (gm ? ' (Klick: sofort verrechnen).' : '.')
+    if (pending) {
+      const shown = Number(String(input.value).replace(',', '.'))
+      const isPhase = Boolean(li.dataset.phaseOwnerId)
+      const from = isPhase ? shown : pending.from
+      const to = isPhase ? shown + pending.to - pending.from : pending.to
+      mark.title =
+        `INI geändert: ${from} → ${to}. Gilt ab der nächsten Kampfrunde` +
+        (gm ? ' (Klick: sofort verrechnen).' : '.')
+    } else {
+      const diff = mismatch.diff > 0 ? `+${mismatch.diff}` : `−${-mismatch.diff}`
+      mark.title =
+        `INI ${mismatch.ini} passt nicht zu IB − BE + W6 = ${mismatch.calc}.` +
+        (gm ? ` Klick: Mod „INI-Ausgleich“ (IB ${diff}).` : '')
+    }
     mark.setAttribute('aria-label', mark.title)
   }
 }

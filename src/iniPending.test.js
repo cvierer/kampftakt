@@ -23,11 +23,14 @@ vi.mock('./editAccess.js', () => ({
 
 import {
   applyPendingIniToMeta,
+  balanceIniInMeta,
+  iniMismatch,
   markIniCalcBase,
   pendingIniChange,
   syncIniPendingMarks,
 } from './iniPending.js'
 import { TRACKER_ITEM_META_KEY } from './participants.js'
+import { resetHeroModsInMeta } from './heroModCombat.js'
 
 /** IB 11 − BE 2 + W6 4 = 13 */
 function hero(initiative = '13') {
@@ -87,6 +90,53 @@ describe('offene INI-Änderung', () => {
   })
 })
 
+describe('INI-Ausgleich', () => {
+  const balance = (m) =>
+    (m.heroExMods ?? []).filter((x) => x.bundleId === 'ini-ausgleich')
+
+  it('legt einen IB-Mod an, ohne die INI zu ändern', () => {
+    const m = hero('16')
+    expect(iniMismatch(m)).toMatchObject({ calc: 13, diff: 3 })
+    expect(balanceIniInMeta(m)).toBe(true)
+    expect(balance(m)).toMatchObject([{ field: 'ib', delta: 3, permanent: true }])
+    expect(m.initiative).toBe('16')
+    expect(iniMismatch(m)).toBeNull()
+    expect(pendingIniChange(m)).toBeNull()
+  })
+
+  it('ändert den vorhandenen Mod und entfernt ihn bei Differenz 0', () => {
+    const m = hero('16')
+    balanceIniInMeta(m)
+    const id = balance(m)[0].id
+    m.initiative = '10'
+    balanceIniInMeta(m)
+    expect(balance(m)).toMatchObject([{ id, delta: -3 }])
+    m.initiative = '13'
+    balanceIniInMeta(m)
+    expect(m.heroExMods).toBeUndefined()
+    expect(pendingIniChange(m)).toBeNull()
+  })
+
+  it('wirkt auch bei IB in der Schreibweise a+b', () => {
+    const m = { ...hero('16'), heroExIb: '9+2' }
+    balanceIniInMeta(m)
+    expect(iniMismatch(m)).toBeNull()
+  })
+
+  it('ignoriert Nachkommastellen', () => {
+    expect(iniMismatch(hero('13.5'))).toBeNull()
+  })
+
+  it('endet mit dem Kampf, danach fällt der Anteil aus der INI', () => {
+    const m = hero('16')
+    balanceIniInMeta(m)
+    resetHeroModsInMeta(m, { removeTimed: true })
+    expect(m.heroExMods).toBeUndefined()
+    applyPendingIniToMeta(m)
+    expect(m.initiative).toBe('13')
+  })
+})
+
 describe('„!“ am INI-Feld', () => {
   const list = (...rows) => {
     const ul = document.createElement('ul')
@@ -124,6 +174,19 @@ describe('„!“ am INI-Feld', () => {
     const ul = list(row({ itemId: 'a' }, '13'), row({ itemId: 'foe' }, '13'))
     syncIniPendingMarks(ul, [item('a', changed()), item('foe', changed(), 'gm')])
     expect(marks(ul).map((b) => [b.dataset.ownerId, b.disabled])).toEqual([['a', true]])
+  })
+
+  it('orange bei unpassender INI, nur die SL kann klicken', () => {
+    const ul = list(row({ itemId: 'a' }, '16'))
+    syncIniPendingMarks(ul, [item('a', hero('16'))])
+    const [mark] = marks(ul)
+    expect(mark.classList.contains('init-row-ini-pending--balance')).toBe(true)
+    expect(mark.title).toContain('IB +3')
+    mark.click()
+    expect(env.updateItems).toHaveBeenCalledWith(['a'], expect.any(Function))
+    env.gm = false
+    syncIniPendingMarks(ul, [item('a', hero('16'))])
+    expect(marks(ul)[0].disabled).toBe(true)
   })
 
   it('außerhalb des Kampfes kein „!“', () => {
