@@ -334,7 +334,6 @@ import { createHeroDock } from './heroDock.js'
 import { firstIniHeroId, navHeroId, navPositionKey } from './heroDockFollow.js'
 import {
   hiddenAnnouncementOwners,
-  withoutHiddenAnnouncementRows,
 } from './announceVisibility.js'
 import {
   DEFAULT_AT_PENALTY_PA_AT,
@@ -1009,6 +1008,83 @@ function createAnnounceHiddenCell(variant) {
   return cell
 }
 
+/**
+ * Zusatzzeile eines verdeckten Kämpfers. 2. Aktion, z.AT und L.H.-Ende sehen
+ * gleich aus, damit nichts die angesagte Art verrät.
+ */
+function createAnnounceHiddenExtraRow({
+  ownerId,
+  ownerName,
+  linkId,
+  hookIni,
+  offset,
+  actionNumber = null,
+  isRoot = true,
+  heroColor = null,
+  stamps,
+  items,
+}) {
+  const li = document.createElement('li')
+  li.className =
+    'init-row init-row--phase init-row--locked init-row--announce-hidden' +
+    (isRoot ? ' init-row--phase-zao' : '')
+  li.dataset.phaseOwnerId = ownerId
+  li.dataset.phaseLinkId = linkId
+  li.dataset.dragKnotIni = formatHookDisplay(hookIni)
+  if (isRoot) li.dataset.zaoSwapKey = zaoRootKey(ownerId, linkId)
+
+  const main = document.createElement('div')
+  main.className =
+    'init-row-main init-row-main--phase' +
+    (isRoot ? ' init-row-main--phase-zao' : '')
+
+  const expandCell = createInitExpandSpacerCell()
+  if (actionNumber != null) {
+    mountExpandColActionCount(expandCell, actionNumber, {
+      minCount: 1,
+      variant: 'child',
+      title: `${actionNumber}. Aktion`,
+    })
+  }
+
+  const btnCol = document.createElement('div')
+  btnCol.className =
+    'init-col-btn init-col-btn--phase' + (isRoot ? ' init-col-btn--zao' : '')
+  const textSpacer = document.createElement('div')
+  textSpacer.className = 'init-zao-text-replacement'
+  btnCol.append(createAnnounceHiddenCell('action'), textSpacer)
+
+  const nameCol = document.createElement('div')
+  nameCol.className = 'init-row-name-col'
+  const nameEl = document.createElement('span')
+  nameEl.className = 'init-row-name'
+  nameEl.textContent = ownerName
+  nameEl.title = ownerName
+  if (heroColor) applyHeroAccent(nameEl, heroColor)
+  nameCol.appendChild(nameEl)
+
+  const lhCol = document.createElement('div')
+  lhCol.className = 'init-col-lh'
+
+  const iniInput = document.createElement('input')
+  iniInput.className = 'init-row-init'
+  iniInput.type = 'text'
+  iniInput.value = formatHookDisplay(hookIni)
+  iniInput.readOnly = true
+  iniInput.setAttribute('aria-label', 'Ziel-INI')
+  const { iniTailCol } = mountPhaseIniTail(iniInput, offset)
+
+  const swapCol = document.createElement('div')
+  swapCol.className = 'init-col-swap'
+
+  const stampsCol = buildAbwStampsCell(stamps, items)
+  if (stamps.length > 0) li.classList.add('init-row--has-stamps')
+
+  main.append(expandCell, btnCol, nameCol, lhCol, iniTailCol, stampsCol, swapCol)
+  li.appendChild(main)
+  return li
+}
+
 function computeMergedListStructureSignature(items) {
   refreshNavContextForList(items)
   const listItems = filterItemsForListViewer(items ?? [], isGmSync())
@@ -1026,7 +1102,7 @@ function computeMergedListStructureSignature(items) {
     combatRound,
     navRenderCtx.visibilityCtxForRender
   )
-  return withoutHiddenAnnouncementRows(merged, announceHiddenOwners(items))
+  return merged
     .filter((e) => e.kind !== 'actionStamp')
     .map(mergedEntryAnchorKey)
     .join('\n')
@@ -1180,7 +1256,7 @@ function buildStampAnchorContext(listItems) {
 
   return {
     stepsForNav,
-    merged: withoutHiddenAnnouncementRows(merged, announceHiddenOwners(listItems)),
+    merged,
   }
 }
 
@@ -7665,8 +7741,7 @@ export function setupInitiativeList(element, { onListChange } = {}) {
     )
     const announceHidden = announceHiddenOwners(listItems)
     renderedAnnounceKey = announceHiddenKey(announceHidden)
-    const shownRows = withoutHiddenAnnouncementRows(merged, announceHidden)
-    navRenderCtx.cachedMergedListStructureSignature = shownRows
+    navRenderCtx.cachedMergedListStructureSignature = merged
       .filter((e) => e.kind !== 'actionStamp')
       .map(mergedEntryAnchorKey)
       .join('\n')
@@ -7684,8 +7759,8 @@ export function setupInitiativeList(element, { onListChange } = {}) {
     )
     const mergedWithStamps =
       normalizedStampEntries.length > 0 && getRoomSettings().showActionStamps
-        ? mergeActionStampsIntoMerged(shownRows, normalizedStampEntries)
-        : shownRows
+        ? mergeActionStampsIntoMerged(merged, normalizedStampEntries)
+        : merged
 
     const iniSwapDiscPairs =
       collectAdjacentSameIniSwapPairs(mergedWithStamps)
@@ -8356,6 +8431,25 @@ export function setupInitiativeList(element, { onListChange } = {}) {
                 return ix >= 0 ? ix + 2 : 2
               })()
             : 2
+        if (announceHidden.has(ownerId)) {
+          const hiddenRow = createAnnounceHiddenExtraRow({
+            ownerId,
+            ownerName,
+            linkId: link.id,
+            hookIni,
+            offset: String(link.offset),
+            actionNumber: isZaoRoot ? zaoPhaseNum : null,
+            isRoot: isZaoRoot,
+            heroColor: ownerHeroBg,
+            stamps: __anchorStamps,
+            items,
+          })
+          if (ownerId === rowActiveId && link.id === rowActivePhaseLinkId) {
+            applyNavActiveRowClasses(hiddenRow, combat)
+          }
+          frag.appendChild(hiddenRow)
+          continue
+        }
         // L.H. endet am Mutterobjekt (End-KR, GO im L.H.-Feld): regulaere 2.AO
         // Slot auf Kampfstart-Default {kind:'uo', marks:0, lodgedAbw:true}
         // korrigieren. marks:0 haelt isMirrorAbwUiActive inaktiv, sodass die

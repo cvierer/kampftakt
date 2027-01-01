@@ -56,7 +56,7 @@ export function setupSettingsPanel(gearHost) {
             </label>
             <p class="kset-check__hint">Über INI 20: 3 F.A., über 30: 4 F.A.</p>
           </div>
-          <div class="kset-check" title="Spieler sehen bei Kämpfern, die in der Liste über ihrem Helden stehen, Aktion und Reaktionsspeicher nur als „?“, bis diese an der Reihe sind. 2.-Aktions-Zeilen bleiben so lange ausgeblendet. Freie Aktionen und Stempel bleiben sichtbar.">
+          <div class="kset-check" title="Spieler sehen bei Kämpfern, die in der Liste über ihrem Helden stehen, Aktion und Reaktionsspeicher nur als „?“, bis diese an der Reihe sind. Zusatzzeilen bleiben stehen und zeigen dort ebenfalls nur „?“. Freie Aktionen und Stempel bleiben sichtbar.">
             <label class="kampf-settings-checkbox-label">
               <input type="checkbox" data-kampf-setting-conceal-announcements />
               <span><strong>Verdeckte Ansage</strong></span>

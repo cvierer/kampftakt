@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   hiddenAnnouncementOwners,
-  withoutHiddenAnnouncementRows,
 } from './announceVisibility.js'
 import { ROUND_END_STEP_ID, ROUND_START_STEP_ID } from './combatStepIds.js'
 
@@ -53,18 +52,5 @@ describe('Verdeckte Ansage', () => {
 
   it('ohne eigenen Helden sind alle noch nicht Erreichten verdeckt', () => {
     expect(hidden('fast', { ownIds: new Set() })).toEqual(['own', 'slow'])
-  })
-
-  it('entfernt Zusatzzeilen verdeckter Kämpfer, nicht deren Hauptzeile', () => {
-    const merged = [
-      { kind: 'token', row: { id: 'fast' } },
-      { kind: 'phase', ownerId: 'fast' },
-      { kind: 'lhDone', ownerId: 'fast' },
-      { kind: 'phase', ownerId: 'own' },
-    ]
-    expect(withoutHiddenAnnouncementRows(merged, new Set(['fast']))).toEqual([
-      merged[0],
-      merged[3],
-    ])
   })
 })

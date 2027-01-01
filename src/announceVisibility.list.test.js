@@ -76,7 +76,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
 let teardown
 
-async function setup() {
+async function setup(extraMeta = {}) {
   const { TRACKER_ITEM_META_KEY } = await import('./participants.js')
   const hero = (id, ini, owner) => ({
     id,
@@ -92,6 +92,7 @@ async function setup() {
           links: [{ id: `zao-${id}`, parentId: null, offset: 8 }],
         },
         krZaoSlots: { [`zao-${id}`]: { kind: 'ang', marks: 1 } },
+        ...extraMeta[id],
       },
     },
   })
@@ -128,7 +129,7 @@ function look(ul, id) {
     action: Boolean(row.querySelector('.init-kr-primary-shell')),
     shields: Boolean(row.querySelector('.init-kr-abw-split-shell')),
     freeAction: Boolean(row.querySelector('.init-fa-cell')),
-    secondRow: Boolean(ul.querySelector(`li[data-phase-owner-id="${id}"]`)),
+    extraRows: ul.querySelectorAll(`li[data-phase-owner-id="${id}"]`).length,
   }
 }
 
@@ -137,14 +138,14 @@ const concealed = {
   action: false,
   shields: false,
   freeAction: true,
-  secondRow: false,
+  extraRows: 1,
 }
 const revealed = {
   questionMarks: 0,
   action: true,
   shields: true,
   freeAction: true,
-  secondRow: true,
+  extraRows: 1,
 }
 
 beforeEach(() => {
@@ -173,6 +174,24 @@ describe('Verdeckte Ansage in der Liste', () => {
 
     await navigate(ROUND_START_STEP_ID)
     expect(look(ul, 'foe')).toEqual(concealed)
+  })
+
+  it.each([
+    ['2. Aktion als Angriff', { krZaoSlots: { 'zao-foe': { kind: 'ang', marks: 1 } } }],
+    ['2. Aktion als L.H.', { krZaoSlots: { 'zao-foe': { kind: 'lh', marks: 1 } }, lhMax: 3, lhRemaining: 3 }],
+    ['L.H.-Ende', { phases: { rowPanelOpen: true, links: [{ id: 'zao-foe', parentId: null, offset: 8, lhEnd: true }] }, krZaoSlots: { 'zao-foe': { kind: 'lh', marks: 1 } }, lhMax: 3, lhRemaining: 0, lhDoneRound: 1, lhDoneIni: 10 }],
+  ])('verdeckte Zusatzzeile verrät nichts: %s', async (_name, meta) => {
+    const ul = await setup({ foe: meta })
+    await navigate(ROUND_START_STEP_ID)
+    const rows = ul.querySelectorAll('li[data-phase-owner-id="foe"]')
+    expect(rows.length).toBeGreaterThan(0)
+    for (const row of rows) {
+      expect(row.querySelectorAll('.init-announce-hidden').length).toBe(1)
+      expect(row.querySelector('.init-kr-primary-shell')).toBeNull()
+      expect(row.querySelector('.init-col-lh').childElementCount).toBe(0)
+      const titles = [...row.querySelectorAll('[title]')].map((n) => n.title)
+      expect(` ${row.textContent} ${titles.join(' ')}`).not.toMatch(/L\.?H\.?|Längerfristig/)
+    }
   })
 
   it('ausgeschaltet bleibt alles sichtbar', async () => {

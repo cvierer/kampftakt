@@ -47,18 +47,3 @@ export function hiddenAnnouncementOwners({
   }
   return hidden
 }
-
-/**
- * 2.AO-, z.AT- und L.H.-Zeilen verdeckter Kämpfer entfallen.
- *
- * @template {{ kind: string, ownerId?: string }} T
- * @param {T[]} merged
- * @param {Set<string>} hidden
- * @returns {T[]}
- */
-export function withoutHiddenAnnouncementRows(merged, hidden) {
-  if (!hidden.size) return merged
-  return merged.filter(
-    (e) => !((e.kind === 'phase' || e.kind === 'lhDone') && hidden.has(e.ownerId))
-  )
-}
