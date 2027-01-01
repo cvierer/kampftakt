@@ -274,6 +274,24 @@ describe('Sichtbarkeit und Schwert am 2.AO', () => {
     expect(parade.classList.contains('init-kr-abw-shield--locked')).toBe(locked)
   })
 
+  it('nur der Stempel der Zusatzparade ist neben der INI schwarz', async () => {
+    const id = 'hero-foreign'
+    const stamp = { itemId: id, field: 'krAbw', anchorRowId: id, anchorPhaseLinkId: null }
+    actionStampsState.entries = [
+      { ...stamp, id: 'stamp_1_a' },
+      { ...stamp, id: 'stamp_2_b', paradeExtra: true, paradeExtraSlot: 0 },
+    ]
+    try {
+      const ul = await render({ heroExtraParCount: 1 })
+      const segments = ul.querySelectorAll('.init-col-abw-stamps .init-stamp-panel__seg--abw')
+      expect(
+        [...segments].map((n) => Boolean(n.querySelector('.init-kr-abw-shield__svg--parade')))
+      ).toEqual([false, true])
+    } finally {
+      actionStampsState.entries = []
+    }
+  })
+
   it('umgewandeltes Schild ist gesperrt, solange ein reguläres da ist', async () => {
     const ul = await render({
       krFirstSlotKind: 'uo',

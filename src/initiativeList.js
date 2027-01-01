@@ -1617,7 +1617,10 @@ function buildStampSeg(stamp, items) {
   const seg = document.createElement('div')
   const kind = fieldToStampKind(stamp.field)
   seg.className = `init-stamp-panel__seg init-stamp-panel__seg--${kind}`
-  seg.innerHTML = stampKindIconMarkup(kind)
+  /* Zusatz-Parade: dasselbe schwarze Schild wie in der Spalte Reaktion. */
+  seg.innerHTML = stamp?.paradeExtra
+    ? SVG_ABW_SHIELD_DARK
+    : stampKindIconMarkup(kind)
   const stampItem = items.find((i) => i.id === stamp?.itemId)
   const heroColor = readHeroBgColor(stampItem?.metadata?.[TRACKER_ITEM_META_KEY])
   const tint = heroColor
