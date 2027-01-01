@@ -6864,6 +6864,21 @@ export function setupInitiativeList(element, { onListChange } = {}) {
       openTemplateDialog({ items: [item] })
     })
 
+  for (const mode of ['export', 'import']) {
+    heroSettingsPanel
+      .querySelector(`[data-kampf-hero-${mode}]`)
+      ?.addEventListener('click', async (e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        const item = lastItems.find((i) => i.id === heroSettingsItemId)
+        if (!item || !isGmSync()) return
+        closeHeroSettings()
+        const transfer = await import('./heroTransfer.js')
+        if (mode === 'export') transfer.exportHeroes([item])
+        else await transfer.importHeroes({ onlyItemId: item.id })
+      })
+  }
+
   let heroSettingsBackdropPointerFromBackdrop = false
   heroSettingsBackdrop.addEventListener('pointerdown', (e) => {
     heroSettingsBackdropPointerFromBackdrop = e.target === heroSettingsBackdrop

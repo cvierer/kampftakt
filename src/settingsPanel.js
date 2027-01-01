@@ -74,6 +74,11 @@ export function setupSettingsPanel(gearHost) {
             <p class="kset-check__hint">Pläne schnellerer Kämpfer verbergen. Standard: an.</p>
           </div>
         </div>
+        <div class="kset-group">
+          <h3 class="kset-group__title">Helden sichern und laden</h3>
+          <button type="button" class="btn" data-kampf-heroes-export>Alle Helden sichern…</button>
+          <button type="button" class="btn" data-kampf-heroes-import>Helden laden…</button>
+        </div>
       </div>
       <div data-kset-page="anzeige" data-kset-page-label="Anzeige (Gerät)">
         <div class="kset-group">
@@ -281,6 +286,21 @@ export function setupSettingsPanel(gearHost) {
     e.stopPropagation()
     closePanel()
   })
+
+  for (const mode of ['export', 'import']) {
+    panel
+      .querySelector(`[data-kampf-heroes-${mode}]`)
+      ?.addEventListener('click', async (e) => {
+        e.preventDefault()
+        if (!isGmSync()) return
+        closePanel()
+        const transfer = await import('./heroTransfer.js')
+        if (mode === 'import') return transfer.importHeroes()
+        transfer.exportHeroes(
+          await OBR.scene.items.getItems((item) => item.layer === 'CHARACTER')
+        )
+      })
+  }
 
   /** true nur wenn die Druckgeste direkt den Dimm traf (kein Markieren aus einem Feld, Loslassen auf Dimm). */
   let backdropPointerFromBackdrop = false

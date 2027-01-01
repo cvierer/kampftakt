@@ -34,6 +34,11 @@ export function buildHeroSettingsPanelHtml() {
           <button type="button" class="btn" data-kampf-hero-template>Vorlage laden…</button>
         </div>
         <div class="kset-group" data-kampf-hero-gm-only>
+          <h3 class="kset-group__title">Sichern und Laden</h3>
+          <button type="button" class="btn" data-kampf-hero-export>Held sichern…</button>
+          <button type="button" class="btn" data-kampf-hero-import>Held laden…</button>
+        </div>
+        <div class="kset-group" data-kampf-hero-gm-only>
           <h3 class="kset-group__title">Heldenblock</h3>
           <fieldset class="kset-radios">
             <legend class="kset-radios__legend">Zusatzfeld links neben AE Zauberenergie</legend>

@@ -11,6 +11,7 @@ import {
   HERO_EX_LAST_SAFE_LE,
   refreshAutoBundlesForItem,
 } from './heroAutoMods.js'
+import { applyOwnTemplateToMeta } from './heroData.js'
 import * as K from './heroExMetaKeys.js'
 import { HERO_EX_MODS } from './heroExMods.js'
 import { TEMPLATE_VALUE_FIELDS } from './heroTemplateFields.js'
@@ -25,6 +26,7 @@ import { applyIniNegativePoolShiftForMetaMutation } from './krCounters.js'
 import { applyIniLockCharges, isHeroIniBelowZero } from './krIniLock.js'
 import { ensureZaoRootsForIni } from './krZaoRootEnsure.js'
 import { TRACKER_ITEM_META_KEY, ZONE_ENTRY_KEY } from './participants.js'
+import { findOwnTemplate } from './ownTemplates.js'
 import { getRoomSettings } from './roomSettings.js'
 import {
   cleanupOrphanHitZoneKeys,
@@ -157,7 +159,8 @@ export function fillEmptyInitiative(m) {
  * @returns {Promise<{ count: number, undo: () => Promise<void> }>}
  */
 export async function applyHeroTemplate(itemIds, templateName, { fresh = true } = {}) {
-  const template = HERO_TEMPLATES.find((t) => t.name === templateName)
+  const own = templateName.startsWith('own:') ? findOwnTemplate(templateName.slice(4)) : null
+  const template = own ?? HERO_TEMPLATES.find((t) => t.name === templateName)
   if (!template) throw new Error(`Unbekannte Vorlage: ${templateName}`)
   if (!isGmSync()) throw new Error('Vorlagen kann nur die Spielleitung anwenden.')
   const items = await OBR.scene.items.getItems(itemIds)
@@ -174,7 +177,8 @@ export async function applyHeroTemplate(itemIds, templateName, { fresh = true } 
         d.metadata[TRACKER_ITEM_META_KEY] = newTrackerMeta()
       }
       const m = d.metadata[TRACKER_ITEM_META_KEY]
-      applyTemplateToMeta(m, template, { fresh, w6: rollW6(), room })
+      if (own) applyOwnTemplateToMeta(m, own, { fresh, w6: rollW6() })
+      else applyTemplateToMeta(m, template, { fresh, w6: rollW6(), room })
       fillEmptyInitiative(m)
     }
   })
