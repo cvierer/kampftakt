@@ -16,9 +16,11 @@ import {
 } from './phaseLinks.js'
 
 export const ROOM_LIMIT_BYTES = 16 * 1024
-const WARN_SHARE = 0.75
+const WARN_SHARE = 0.85
+/** Ab hier darf das Kampfende alte Gleichstand-Paare entfernen. */
+const CLEANUP_SHARE = 0.75
 /** Erneut warnen erst, wenn der Füllstand so viel weiter gestiegen ist. */
-const WARN_AGAIN_STEP = 0.1
+const WARN_AGAIN_STEP = 0.05
 
 let warnedShare = 0
 
@@ -57,7 +59,7 @@ function usageBreakdown(meta) {
 export async function warnIfRoomNearlyFull() {
   try {
     const { meta, share } = await roomUsage()
-    if (share < WARN_SHARE) {
+    if (share <= WARN_SHARE) {
       warnedShare = 0
       return
     }
@@ -87,7 +89,7 @@ export async function cleanupRoomOrderData() {
 
   const { meta, share } = await roomUsage()
   const pairs = meta[MANUAL_INI_TIE_OVERRIDE_KEY]
-  if (share < WARN_SHARE || !Array.isArray(pairs)) return
+  if (share < CLEANUP_SHARE || !Array.isArray(pairs)) return
   const items = await OBR.scene.items.getItems((i) =>
     Boolean(i.metadata?.[TRACKER_ITEM_META_KEY])
   )

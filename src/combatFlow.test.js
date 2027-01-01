@@ -528,7 +528,7 @@ describe('Absicherung gegen Hänger und Fehler', () => {
     env.state.room = {}
     await warnIfRoomNearlyFull()
     expect(env.state.notices).toEqual([])
-    env.state.room.filler = 'x'.repeat(13000)
+    env.state.room.filler = 'x'.repeat(14300)
     await warnIfRoomNearlyFull()
     expect(env.state.notices.join()).toContain('voll')
   })
@@ -556,12 +556,12 @@ describe('Meldungen an die Spielleitung', () => {
   it('warnt nur einmal, mit Aufschlüsselung, und erneut bei deutlichem Anstieg', async () => {
     env.state.room = {}
     await warnIfRoomNearlyFull()
-    env.state.room['fremd/daten'] = 'x'.repeat(12500)
+    env.state.room['fremd/daten'] = 'x'.repeat(14100)
     await warnIfRoomNearlyFull()
     await warnIfRoomNearlyFull()
     expect(env.state.notices).toHaveLength(1)
-    expect(env.state.notices[0]).toContain('andere Erweiterungen 76 %')
-    env.state.room['fremd/daten'] = 'x'.repeat(15000)
+    expect(env.state.notices[0]).toContain('andere Erweiterungen 86 %')
+    env.state.room['fremd/daten'] = 'x'.repeat(15200)
     await warnIfRoomNearlyFull()
     expect(env.state.notices).toHaveLength(2)
   })
