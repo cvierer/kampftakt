@@ -7624,8 +7624,9 @@ select.init-row-extra-select {
   top: 46%;
   transform: translate(-50%, -50%);
   color: #fff;
+  font-family: var(--font-heading);
   font-weight: 800;
-  font-size: calc(0.5rem * var(--init-ui-scale));
+  font-size: calc(0.55rem * var(--init-ui-scale));
   line-height: 1;
   pointer-events: none;
   text-shadow:
@@ -10675,11 +10676,11 @@ select.init-row-extra-select {
 }
 
 /* Sternenkette: Zahl im Stern ab dem zweiten in Folge, Schrift wie im
-   aufgespaltenen Schild. 44 % ist die Mitte des Sterns im Icon. */
+   aufgespaltenen Schild. 47 % liegt knapp unter der Mitte des Icons. */
 .init-kr-primary-main__icon .init-kr-star-chain {
   position: absolute;
   left: 50%;
-  top: 44%;
+  top: 47%;
   transform: translate(-50%, -50%);
   z-index: 3;
   color: #fff;
@@ -10693,6 +10694,12 @@ select.init-row-extra-select {
     0 0 2px #000,
     0 0 2px #000,
     0 1px 1px #000;
+}
+
+/* Zweistellig: etwa so breit wie eine einzelne Ziffer. */
+.init-kr-primary-main__icon .init-kr-star-chain--wide {
+  font-size: calc(0.45rem * var(--init-ui-scale));
+  transform: translate(-50%, -50%) scaleX(0.7);
 }
 
 .init-kr-primary-main__icon:has(> .init-kr-star-chain) {

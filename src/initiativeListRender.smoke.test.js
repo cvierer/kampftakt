@@ -226,6 +226,16 @@ describe('setupInitiativeList (smoke)', () => {
     teardown()
   })
 
+  it('verkleinert die Zahl der Sternenkette erst ab zwei Ziffern', async () => {
+    const { markStarChain } = await import('./starChain.js')
+    const icon = document.createElement('span')
+    const wide = (n) => {
+      markStarChain(icon, n)
+      return icon.firstChild.classList.contains('init-kr-star-chain--wide')
+    }
+    expect([wide(9), wide(10), wide(12)]).toEqual([false, true, true])
+  })
+
   it('erzeugt das Hero-Settings-Panel (Backdrop + Dialog) und räumt es beim Teardown ab', async () => {
     const { setupInitiativeList } = await import('./initiativeList.js')
     const ul = buildListScaffold()

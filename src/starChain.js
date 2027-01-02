@@ -158,6 +158,7 @@ export function markStarChain(icon, number) {
   const badge = document.createElement('span')
   badge.className = BADGE_CLASS
   badge.textContent = String(number)
+  if (number >= 10) badge.classList.add(`${BADGE_CLASS}--wide`)
   icon.appendChild(badge)
 }
 
