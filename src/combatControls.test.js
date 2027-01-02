@@ -10,6 +10,7 @@ let steps = []
 let roundResets = 0
 let autoStamps = 0
 
+vi.mock('./starChain.js', () => ({ rememberStarChains: async () => {} }))
 vi.mock('@owlbear-rodeo/sdk', () => ({
   default: {
     player: { getRole: async () => 'GM' },

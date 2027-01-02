@@ -47,6 +47,7 @@ import { extraActionAllowed } from './extraActionGate.js'
 import { getCombat, patchCombat } from './combatRoom.js'
 import { setupCombatControls } from './combatControls.js'
 import {
+  applyCombatStartDefaultsToMeta,
   DEFAULT_TRACKER_KR_COUNTERS,
   patchKrCyclePrimarySlotKind,
   patchKrStepPrimarySlotKind,
@@ -65,6 +66,7 @@ import { forgetNavOrder } from './navOrderMemory.js'
 import { MANUAL_INI_TIE_OVERRIDE_KEY } from './manualIniTieOverrides.js'
 import { cleanupRoomOrderData, warnIfRoomNearlyFull } from './roomStorage.js'
 import { shieldPaPenaltyValue } from './shieldPaPenalty.js'
+import { starChainNumber } from './starChain.js'
 
 const handlers = {}
 const button = (name) => ({
@@ -576,5 +578,81 @@ describe('Meldungen an die Spielleitung', () => {
     env.state.failItemWrites = false
     log.mockRestore()
     expect(env.state.notices).toContain('Nicht gespeichert. Bitte erneut versuchen. (timeout)')
+  })
+})
+
+describe('Sternenkette', () => {
+  const number = (linkId = null) => starChainNumber(meta('A'), linkId)
+  const chain = () => [number(), number(secondActionId())]
+  const star = (linkId) => patchKrCyclePrimarySlotKind('A', 'sra', { linkId })
+  const sword = (linkId) => patchKrCyclePrimarySlotKind('A', 'ang', { linkId })
+
+  async function nextRound() {
+    const round = getCombat().round
+    for (let i = 0; i < 30 && getCombat().round === round; i++) await step('next')
+  }
+
+  it('zählt über beide Aktionen und Runden, Sterne bleiben stehen', async () => {
+    await startCombat()
+    await star(null)
+    await star(secondActionId())
+    expect(chain()).toEqual([1, 2])
+    /* Stern aus dem leeren Feld nimmt wie beim Anklicken dessen Schild. */
+    expect(await parry()).toBe(false)
+    await nextRound()
+    expect(chain()).toEqual([3, 4])
+    await nextRound()
+    expect(chain()).toEqual([5, 6])
+    expect(await parry()).toBe(false)
+  })
+
+  it('Schwert unterbricht, der nächste Stern beginnt bei 1', async () => {
+    await startCombat()
+    await star(null)
+    await star(secondActionId())
+    await nextRound()
+    await sword(secondActionId())
+    expect(chain()).toEqual([3, 0])
+    await nextRound()
+    expect(number()).toBe(1)
+    expect(number(secondActionId())).toBe(0)
+  })
+
+  it('Stern nur an der 2. Aktion setzt sich in der nächsten Runde nicht über Schwert fort', async () => {
+    await startCombat()
+    await star(secondActionId())
+    expect(chain()).toEqual([0, 1])
+    await nextRound()
+    expect(chain()).toEqual([0, 1])
+  })
+
+  it('Zurück und erneut Weiter zählt nicht doppelt', async () => {
+    await startCombat()
+    await star(null)
+    await star(secondActionId())
+    await nextRound()
+    await step('prev')
+    await nextRound()
+    expect(chain()).toEqual([3, 4])
+  })
+
+  it('ein leeres 2. Feld unterbricht und bleibt als Parade nutzbar', async () => {
+    await startCombat()
+    await star(null)
+    await nextRound()
+    expect(number()).toBe(1)
+    expect(await parry()).toBe(true)
+  })
+
+  it('Kampfende setzt die Kette zurück', async () => {
+    await startCombat()
+    await star(null)
+    await star(secondActionId())
+    await nextRound()
+    expect(number()).toBe(3)
+    const m = structuredClone(meta('A'))
+    applyCombatStartDefaultsToMeta(m)
+    expect(starChainNumber(m)).toBe(0)
+    expect(m.krStarChain).toBeUndefined()
   })
 })

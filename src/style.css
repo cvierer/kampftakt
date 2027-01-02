@@ -10673,3 +10673,25 @@ select.init-row-extra-select {
   outline-offset: -2px;
   background: rgba(211, 47, 47, 0.18) !important;
 }
+
+/* Sternenkette: Zahl am Stern ab dem zweiten in Folge. */
+.init-kr-primary-main__icon .init-kr-star-chain {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  z-index: 3;
+  min-width: 12px;
+  padding: 0 2px;
+  border-radius: 6px;
+  background: #1f1f1f;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 12px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.init-kr-primary-main__icon:has(> .init-kr-star-chain) {
+  position: relative;
+}

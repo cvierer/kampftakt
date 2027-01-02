@@ -197,6 +197,35 @@ describe('setupInitiativeList (smoke)', () => {
     teardown()
   })
 
+  it('zeigt die Zahl der Sternenkette erst ab dem zweiten Stern', async () => {
+    const { TRACKER_ITEM_META_KEY } = await import('./participants.js')
+    obr.items.length = 0
+    obr.items.push({
+      id: 'stern',
+      name: 'stern',
+      visible: true,
+      metadata: {
+        [TRACKER_ITEM_META_KEY]: {
+          initiative: '12',
+          krFirstSlotKind: 'sra',
+          phases: { links: [{ id: 'zwei', parentId: null, offset: 8 }], rowPanelOpen: true },
+          krZaoSlots: { zwei: { kind: 'sra', marks: 1 } },
+        },
+      },
+    })
+
+    const { setupInitiativeList } = await import('./initiativeList.js')
+    const ul = buildListScaffold()
+    const teardown = setupInitiativeList(ul)
+    for (let i = 0; i < 12; i++) await flushPromises()
+
+    const badges = [...ul.querySelectorAll('.init-kr-star-chain')]
+    expect(badges.map((b) => b.textContent)).toEqual(['2'])
+    expect(badges[0].closest('li').dataset.phaseLinkId).toBe('zwei')
+
+    teardown()
+  })
+
   it('erzeugt das Hero-Settings-Panel (Backdrop + Dialog) und räumt es beim Teardown ab', async () => {
     const { setupInitiativeList } = await import('./initiativeList.js')
     const ul = buildListScaffold()

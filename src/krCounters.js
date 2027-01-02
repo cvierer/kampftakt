@@ -1,5 +1,11 @@
 import OBR from '@owlbear-rodeo/sdk'
 import { rawActionStamps } from './actionStampStore.js'
+import {
+  carryStarChain,
+  KR_STAR_CHAIN,
+  restoreFurtherStars,
+  restoreMotherStar,
+} from './starChain.js'
 import { extraActionAllowed } from './extraActionGate.js'
 import { isPaAtSwordBlocked } from './heroPlayerSettingsData.js'
 import { convertBlockedHint } from './krConvertExclusive.js'
@@ -2979,6 +2985,8 @@ export async function resetAllKrCountersInScene(opts = {}) {
         const m = draft.metadata[TRACKER_ITEM_META_KEY]
         if (!m) continue
         migrateHeroExtraCountFields(m)
+        /* Vor dem Zurücksetzen: die Aktionen der alten Runde zählen. */
+        const stars = carryStarChain(m, targetRound)
         const lhSt = readLhState(m)
         const lhMaxActive = lhSt.max > 0
         // skipActionInit nur wenn die L.H. in dieser Runde NOCH NICHT endet.
@@ -3068,7 +3076,9 @@ export async function resetAllKrCountersInScene(opts = {}) {
           }
         }
         ensureFullFreeActionQuota(m)
+        restoreMotherStar(m, stars)
         initKrActionPoolsFromHeroDefaults(m, { skipActionInit: lhStillRunning })
+        restoreFurtherStars(m, stars)
         applyIniLockCharges(m)
         // 2.A.-Panel offen lassen: Liste zeigt Phasen-Zeilen nur bei
         // rowPanelOpen; nach KR-Reset sonst nur Mutterzeile trotz laufender L.H.
@@ -3112,6 +3122,7 @@ export function applyCombatStartDefaultsToMeta(
   delete m[KR_CONVERTED_SHIELD_SPENT]
   resetAbwSplit(m)
   delete m[KR_ZAO_SLOTS]
+  delete m[KR_STAR_CHAIN]
   clearLhTrackerActivity(m)
   delete m[KR_INI_LOCK_MINUS_A]
   delete m[KR_INI_LOCK_MINUS_B]

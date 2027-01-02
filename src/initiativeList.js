@@ -282,6 +282,11 @@ import {
   registerLhCommitRenderFlush,
 } from './lhEngine.js'
 import { runAfterCombatUpdates } from './combatLifecycle.js'
+import {
+  markStarChain,
+  starChainNumber,
+  syncStarChainInList,
+} from './starChain.js'
 import { convertBlockedHint } from './krConvertExclusive.js'
 import { markIniCalcBase, syncIniPendingMarks } from './iniPending.js'
 import { sceneHasLhContext } from './lhFeature.js'
@@ -2022,6 +2027,14 @@ function syncKrPrimaryShellKindVisual(els, kind, trackerMeta, ctx) {
     isZaoSlot ? zaoSlotOverride?.linkId : null,
     kind,
     canEdit
+  )
+  markStarChain(
+    icon,
+    starChainNumber(
+      trackerMeta,
+      (isZaoSlot ? zaoSlotOverride?.linkId : null) ?? null,
+      kind
+    )
   )
 
   if (
@@ -9128,6 +9141,7 @@ export function setupInitiativeList(element, { onListChange } = {}) {
         renderListQueuedOpts = undefined
         try {
           await renderList(items, opts ?? {})
+          syncStarChainInList(element, items)
         } catch (err) {
           console.error('[kampftakt] renderList failed', err)
           if (err instanceof Error && err.stack) {

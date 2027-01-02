@@ -53,6 +53,7 @@ import {
   rememberNavOrder,
 } from './navOrderMemory.js'
 import { cleanupRoomOrderData, warnIfRoomNearlyFull } from './roomStorage.js'
+import { rememberStarChains } from './starChain.js'
 
 async function combatTurnSteps() {
   const c = getCombat()
@@ -369,7 +370,10 @@ export async function setupCombatControls(root) {
       const revisit = wasRoundStarted(targetRound)
       beginCombatNavMutation()
       try {
-        if (!revisit) await clearEphemeralExtraIniRows()
+        if (!revisit) {
+          await rememberStarChains(targetRound)
+          await clearEphemeralExtraIniRows()
+        }
       } finally {
         endCombatNavMutation()
       }
