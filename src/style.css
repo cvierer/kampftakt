@@ -6878,16 +6878,19 @@ select.init-row-extra-select {
   box-shadow: none;
 }
 
-/* Voller Rahmen: Aktion oder Runden-Marker ohne Reaktions-Substep. */
+/* Voller Rahmen: Aktion oder Runden-Marker ohne Reaktions-Substep.
+   So breit wie die ganze Zeile (Zeilen-Innenabstand + je 1px Rahmen). */
 .init-row--active:not(.init-row--active-sub-reaction) .init-row-main::before {
   content: '';
   position: absolute;
   z-index: 0;
-  left: 0;
-  right: var(--init-col-swap);
+  left: calc(-0.45rem * var(--init-ui-scale) - 2px);
+  right: calc(
+    var(--init-list-edge-nudge) - 0.45rem * var(--init-ui-scale) - 2px
+  );
   top: 0;
   bottom: 0;
-  border-radius: calc(var(--radius) - 1px);
+  border-radius: var(--radius);
   background: var(--init-nav-active-fill);
   border: 1px solid var(--init-nav-active-border);
   box-shadow: var(--init-nav-active-shadow);
@@ -6899,8 +6902,10 @@ select.init-row-extra-select {
   content: '';
   position: absolute;
   z-index: 0;
-  left: 0;
-  right: var(--init-col-swap);
+  left: calc(-0.45rem * var(--init-ui-scale) - 2px);
+  right: calc(
+    var(--init-list-edge-nudge) - 0.45rem * var(--init-ui-scale) - 2px
+  );
   bottom: 0;
   height: 2px;
   background: var(--init-nav-active-border);
