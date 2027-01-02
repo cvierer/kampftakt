@@ -236,6 +236,47 @@ describe('setupInitiativeList (smoke)', () => {
     expect([wide(9), wide(10), wide(12)]).toEqual([false, true, true])
   })
 
+  it('hellt alle Zeilen des oben gezeigten Helden auf und wandert mit', async () => {
+    const { TRACKER_ITEM_META_KEY } = await import('./participants.js')
+    const hero = (id, initiative, links) => ({
+      id,
+      name: id,
+      visible: true,
+      metadata: {
+        [TRACKER_ITEM_META_KEY]: {
+          initiative,
+          phases: { links, rowPanelOpen: true },
+        },
+      },
+    })
+    obr.items.length = 0
+    obr.items.push(
+      hero('anna', '14', [{ id: 'zwei', parentId: null, offset: 8 }]),
+      hero('bert', '10', [])
+    )
+
+    const { setupInitiativeList } = await import('./initiativeList.js')
+    const ul = buildListScaffold()
+    const teardown = setupInitiativeList(ul)
+    for (let i = 0; i < 12; i++) await flushPromises()
+
+    const shown = () =>
+      [...ul.querySelectorAll('.init-row--hero-shown')].map(
+        (li) => li.dataset.itemId || li.dataset.phaseOwnerId
+      )
+    const select = async (id) => {
+      ul.querySelector(`li[data-item-id="${id}"] .init-row-name`).click()
+      await new Promise((r) => setTimeout(r, 300))
+    }
+
+    await select('anna')
+    expect(shown()).toEqual(['anna', 'anna'])
+    await select('bert')
+    expect(shown()).toEqual(['bert'])
+
+    teardown()
+  })
+
   it('erzeugt das Hero-Settings-Panel (Backdrop + Dialog) und räumt es beim Teardown ab', async () => {
     const { setupInitiativeList } = await import('./initiativeList.js')
     const ul = buildListScaffold()

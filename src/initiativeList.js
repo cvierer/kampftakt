@@ -7516,8 +7516,20 @@ export function setupInitiativeList(element, { onListChange } = {}) {
     return leadButtons
   }
 
-  /** Zeile des oben aufgeklappten Helden markieren. */
+  /**
+   * Zeile des oben aufgeklappten Helden markieren; alle Zeilen des oben
+   * gezeigten Helden (auch 2.AO, z.AT, L.H.-Ende) aufhellen.
+   */
   const markHeroDockRows = () => {
+    for (const li of element.querySelectorAll('li.init-row')) {
+      const ownerId =
+        li.getAttribute('data-item-id') ||
+        li.getAttribute('data-phase-owner-id')
+      li.classList.toggle(
+        'init-row--hero-shown',
+        Boolean(ownerId) && ownerId === heroDock.heroId
+      )
+    }
     for (const li of element.querySelectorAll('li.init-row[data-item-id]')) {
       const open =
         !heroDock.collapsed &&

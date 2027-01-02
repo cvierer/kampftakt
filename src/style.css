@@ -111,6 +111,8 @@
     rgba(var(--rgb-accent), 0.32) 100%
   );
   --init-nav-active-border: rgba(var(--rgb-accent), 0.58);
+  /* Heldenblock und die Listenzeilen des dort gezeigten Helden. */
+  --hero-card-bg: #f4ead6;
   --init-nav-active-shadow:
     inset 3px 0 0 0 var(--color-accent),
     inset 0 0 0 1px rgba(255, 244, 228, 0.65),
@@ -493,7 +495,6 @@ body {
 }
 
 .kampf-hero-dock {
-  --hero-card-bg: #f4ead6;
   --hero-card-line: rgba(var(--rgb-umber), 0.45);
   --hero-tab-pad: 8px;
 }
@@ -6854,6 +6855,11 @@ select.init-row-extra-select {
 .init-row--dragging {
   opacity: 1;
   filter: none;
+}
+
+/* Zeilen des oben gezeigten Helden; die aktive Zeile beh?lt ihr Highlight. */
+.init-row--hero-shown:not(.init-row--active) {
+  background: var(--hero-card-bg);
 }
 
 .init-row--active {
