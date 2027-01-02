@@ -10674,22 +10674,25 @@ select.init-row-extra-select {
   background: rgba(211, 47, 47, 0.18) !important;
 }
 
-/* Sternenkette: Zahl am Stern ab dem zweiten in Folge. */
+/* Sternenkette: Zahl im Stern ab dem zweiten in Folge, Schrift wie im
+   aufgespaltenen Schild. 44 % ist die Mitte des Sterns im Icon. */
 .init-kr-primary-main__icon .init-kr-star-chain {
   position: absolute;
-  right: -1px;
-  bottom: -1px;
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, -50%);
   z-index: 3;
-  min-width: 12px;
-  padding: 0 2px;
-  border-radius: 6px;
-  background: #1f1f1f;
-  color: #ffffff;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 12px;
-  text-align: center;
+  color: #fff;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: calc(0.55rem * var(--init-ui-scale));
+  line-height: 1;
+  white-space: nowrap;
   pointer-events: none;
+  text-shadow:
+    0 0 2px #000,
+    0 0 2px #000,
+    0 1px 1px #000;
 }
 
 .init-kr-primary-main__icon:has(> .init-kr-star-chain) {

@@ -47,3 +47,21 @@ describe('L.H.-Zählfeld', () => {
     expect(getRoomSettings().showLhCounter).toBe(true)
   })
 })
+
+describe('Hohe Initiative in bestehenden R?umen', () => {
+  const key = () => Object.keys(room.meta)[0]
+
+  it('schaltet ein nur mitgespeichertes altes Aus wieder ein', async () => {
+    await patchRoomSettings((cur) => cur)
+    room.meta[key()] = { highIniFreeActions: false }
+    await patchRoomSettings((cur) => cur)
+    expect(getRoomSettings().highIniFreeActions).toBe(true)
+  })
+
+  it('beh?lt ein neu gew?hltes Aus', async () => {
+    await patchRoomSettings((cur) => ({ ...cur, highIniFreeActions: false }))
+    expect(room.meta[key()].highIniFaChosen).toBe(true)
+    await patchRoomSettings((cur) => cur)
+    expect(getRoomSettings().highIniFreeActions).toBe(false)
+  })
+})

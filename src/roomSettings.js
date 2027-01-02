@@ -79,7 +79,10 @@ function normalize(raw) {
   if (!raw || typeof raw !== 'object') return d
   return {
     ...d,
-    highIniFreeActions: raw.highIniFreeActions !== false,
+    /* Ein altes „aus“ ohne Merkmal wurde nur mitgespeichert, nie gewählt. */
+    highIniFreeActions:
+      raw.highIniFaChosen !== true || raw.highIniFreeActions !== false,
+    highIniFaChosen: true,
     showActionStamps: raw.showActionStamps !== false,
     showOrientationRings: raw.showOrientationRings !== false,
     showLhCounter: raw.showLhCounter === true,
