@@ -3471,6 +3471,8 @@ function syncLhAbwContainer(
   if (!lhAtAbwActive || (lhEndsThisKrUi && !isLhActive(trackerMeta))) {
     return
   }
+  /* Abgeschaltet bleibt nur das Feld einer laufenden L.H. (zum Abbrechen). */
+  if (!getRoomSettings().showLhCounter && lhSt.max <= 0) return
 
   let counter
   if (lhSt.max > 0) {

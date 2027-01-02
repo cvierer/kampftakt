@@ -17,6 +17,7 @@ import { readEffectiveZaoSlotKind, readZaoSlots } from './krZaoSlots.js'
 import { isLhActive } from './lhMeta.js'
 import { TRACKER_ITEM_META_KEY } from './participants.js'
 import { normalizePhases } from './phaseLinks.js'
+import { getRoomSettings } from './roomSettings.js'
 
 /** `{ r: Kampfrunde, n: Kettenlänge zu deren Beginn, s: Stern je Aktion zuvor }` */
 export const KR_STAR_CHAIN = 'krStarChain'
@@ -36,7 +37,7 @@ const actionRootIds = (meta) =>
  */
 function starActions(meta, override) {
   /* Eine L.H. mit eingetragener Zahl zeigt die Sanduhr statt einer Kette. */
-  const counted = !isLhActive(meta)
+  const counted = getRoomSettings().countStarChain && !isLhActive(meta)
   const slots = readZaoSlots(meta)
   const motherVoid = Boolean(
     meta[KR_PRIMARY_VOID_BY_ABW_TRANSFER] || meta[KR_LH_VOID_BY_TRANSFER]
@@ -82,6 +83,11 @@ export function starChainNumber(meta, linkId = null, kind) {
  * @returns {boolean[] | null} Stern-Aktionen, die stehen bleiben (1. zuerst)
  */
 export function carryStarChain(m, targetRound) {
+  /* Abgeschaltet: nichts stehen lassen, später neu zählen. */
+  if (!getRoomSettings().countStarChain) {
+    delete m[KR_STAR_CHAIN]
+    return null
+  }
   const known = m[KR_STAR_CHAIN]
   if (targetRound != null && known?.r === targetRound) return known.s
   const actions = starActions(m)

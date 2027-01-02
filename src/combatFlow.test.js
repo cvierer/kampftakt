@@ -636,6 +636,18 @@ describe('Sternenkette', () => {
     expect(chain()).toEqual([3, 4])
   })
 
+  it('abgeschaltet: keine Zahl und kein Stern bleibt stehen', async () => {
+    await startCombat()
+    await patchRoomSettings((s) => ({ ...s, countStarChain: false }))
+    await star(null)
+    await star(secondActionId())
+    expect(chain()).toEqual([0, 0])
+    await nextRound()
+    expect(meta('A').krFirstSlotKind).toBe('ang')
+    expect(meta('A').krStarChain).toBeUndefined()
+    await patchRoomSettings((s) => ({ ...s, countStarChain: true }))
+  })
+
   it('ein leeres 2. Feld unterbricht und bleibt als Parade nutzbar', async () => {
     await startCombat()
     await star(null)

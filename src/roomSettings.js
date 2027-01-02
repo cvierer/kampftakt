@@ -37,6 +37,10 @@ function defaultSettings() {
     showActionStamps: true,
     /** Orientierungsringe unter den Helden auf der Karte. */
     showOrientationRings: true,
+    /** L.H. mit fester Dauer: Zahlenfeld in der Kampfliste. */
+    showLhCounter: false,
+    /** Sonstige Aktionen in Folge zählen (Zahl am Stern, siehe starChain.js). */
+    countStarChain: true,
     /**
      * Verdeckte Ansage: Spieler sehen Aktion und Schilde schnellerer Kämpfer
      * erst, wenn diese an der Reihe sind (siehe announceVisibility.js).
@@ -78,6 +82,8 @@ function normalize(raw) {
     highIniFreeActions: raw.highIniFreeActions !== false,
     showActionStamps: raw.showActionStamps !== false,
     showOrientationRings: raw.showOrientationRings !== false,
+    showLhCounter: raw.showLhCounter === true,
+    countStarChain: raw.countStarChain !== false,
     concealAnnouncements: raw.concealAnnouncements !== false,
     convertLockState: VALID_CONVERT_LOCK_STATES.has(raw.convertLockState)
       ? raw.convertLockState
@@ -115,6 +121,8 @@ export async function pullRoomSettingsFromRoom() {
     next.highIniFreeActions === cache.highIniFreeActions &&
     next.showActionStamps === cache.showActionStamps &&
     next.showOrientationRings === cache.showOrientationRings &&
+    next.showLhCounter === cache.showLhCounter &&
+    next.countStarChain === cache.countStarChain &&
     next.concealAnnouncements === cache.concealAnnouncements &&
     next.convertLockState === cache.convertLockState &&
     sameWappenDefs(next.wappenDefs, cache.wappenDefs)

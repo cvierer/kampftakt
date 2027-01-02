@@ -20,6 +20,7 @@ const SWITCHES = [
   'highIniFreeActions',
   'showActionStamps',
   'showOrientationRings',
+  'countStarChain',
 ]
 
 describe('Raum-Regeln: Schalter', () => {
@@ -34,5 +35,15 @@ describe('Raum-Regeln: Schalter', () => {
     expect(getRoomSettings()[key]).toBe(false)
     await patchRoomSettings((cur) => cur)
     expect(getRoomSettings()[key]).toBe(false)
+  })
+})
+
+
+describe('L.H.-Zählfeld', () => {
+  it('ist ohne gespeicherten Wert aus und bleibt an, wenn die SL es einschaltet', async () => {
+    expect(getRoomSettings().showLhCounter).toBe(false)
+    await patchRoomSettings((cur) => ({ ...cur, showLhCounter: true }))
+    await patchRoomSettings((cur) => cur)
+    expect(getRoomSettings().showLhCounter).toBe(true)
   })
 })

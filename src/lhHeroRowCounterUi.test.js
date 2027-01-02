@@ -12,6 +12,7 @@ const combatState = vi.hoisted(() => ({
 }))
 
 const combatListeners = vi.hoisted(() => new Set())
+const roomMeta = vi.hoisted(() => ({}))
 
 const obr = vi.hoisted(() => {
   const unsub = () => {}
@@ -51,8 +52,10 @@ const obr = vi.hoisted(() => {
         isOpen: vi.fn(async () => false),
       },
       room: {
-        getMetadata: vi.fn(async () => ({})),
-        setMetadata: vi.fn(async () => {}),
+        getMetadata: vi.fn(async () => ({ ...roomMeta })),
+        setMetadata: vi.fn(async (patch) => {
+          Object.assign(roomMeta, patch)
+        }),
         onMetadataChange: vi.fn(() => unsub),
       },
     },
@@ -93,7 +96,13 @@ vi.mock('./combatRoom.js', async (importOriginal) => {
 let rafSpy
 let flushPromises
 
-beforeEach(() => {
+async function setLhCounter(on) {
+  const { patchRoomSettings } = await import('./roomSettings.js')
+  await patchRoomSettings((s) => ({ ...s, showLhCounter: on }))
+}
+
+beforeEach(async () => {
+  await setLhCounter(true)
   combatState.started = true
   combatState.round = 1
   combatState.roundIntroPending = false
@@ -316,6 +325,49 @@ describe('L.H.-Kästchen in der Heldenzeile (Switch + inkrementelle Nav)', () =>
         'li[data-item-id="hero-a"] .init-col-lh .init-lh-counter__action-btn--play'
       )
     ).not.toBeNull()
+
+    teardown()
+  })
+
+  it('Schalter: ohne Zählfeld kein Kasten, Umschalten wirkt sofort, laufende L.H. bleibt', async () => {
+    const { TRACKER_ITEM_META_KEY } = await import('./participants.js')
+    const hero = (id, extra) => ({
+      id,
+      name: id,
+      visible: true,
+      metadata: {
+        [TRACKER_ITEM_META_KEY]: {
+          initiative: '15',
+          phases: { links: [] },
+          krFirstSlotKind: 'lh',
+          ...extra,
+        },
+      },
+    })
+    obr.items.length = 0
+    obr.items.push(hero('frei'), hero('laeuft', { lhMax: 3, lhRemaining: 2 }))
+    await setLhCounter(false)
+
+    const { setupInitiativeList } = await import('./initiativeList.js')
+    const ul = buildListScaffold()
+    const teardown = setupInitiativeList(ul)
+    await flushPromises()
+    await flushPromises()
+
+    const counter = (id) =>
+      ul.querySelector(`li[data-item-id="${id}"] .init-col-lh .init-lh-counter`)
+    expect(counter('frei')).toBeNull()
+    expect(counter('laeuft')).not.toBeNull()
+
+    await setLhCounter(true)
+    await flushPromises()
+    await flushPromises()
+    expect(counter('frei')).not.toBeNull()
+
+    await setLhCounter(false)
+    await flushPromises()
+    await flushPromises()
+    expect(counter('frei')).toBeNull()
 
     teardown()
   })

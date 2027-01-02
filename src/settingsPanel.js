@@ -77,6 +77,21 @@ export function setupSettingsPanel(gearHost) {
           </div>
         </div>
         <div class="kset-group">
+          <h3 class="kset-group__title">Längerfristige Handlungen</h3>
+          <div class="kset-check" title="Zahlenfeld in der Kampfliste: Du gibst die Dauer ein, das Tool zählt die Aktionen mit und sperrt solange Parade und Umwandeln. Standard: aus.">
+            <label class="kampf-settings-checkbox-label">
+              <input type="checkbox" data-kampf-setting-show-lh-counter />
+              <span><strong>L.H. mit fester Dauer (Zahl eingeben)</strong></span>
+            </label>
+          </div>
+          <div class="kset-check" title="Zeigt 2, 3, 4 … am Stern, wenn sonstige Aktionen direkt aufeinander folgen. Nur Anzeige, sperrt nichts. Standard: an.">
+            <label class="kampf-settings-checkbox-label">
+              <input type="checkbox" data-kampf-setting-count-star-chain />
+              <span><strong>Sonstige Aktionen in Folge zählen (Sterne)</strong></span>
+            </label>
+          </div>
+        </div>
+        <div class="kset-group">
           <h3 class="kset-group__title">Helden sichern und laden</h3>
           <button type="button" class="btn" data-kampf-heroes-export>Alle Helden sichern…</button>
           <button type="button" class="btn" data-kampf-heroes-import>Helden laden…</button>
@@ -103,6 +118,8 @@ export function setupSettingsPanel(gearHost) {
   const orientationRingsCb = panel.querySelector(
     '[data-kampf-setting-show-orientation-rings]'
   )
+  const lhCounterCb = panel.querySelector('[data-kampf-setting-show-lh-counter]')
+  const starChainCb = panel.querySelector('[data-kampf-setting-count-star-chain]')
   const roleHint = panel.querySelector('[data-kampf-settings-role-hint]')
   const versionEl = panel.querySelector('[data-kampf-settings-version]')
   const saveBtn = panel.querySelector('button.kampf-settings-panel__save')
@@ -132,6 +149,14 @@ export function setupSettingsPanel(gearHost) {
       orientationRingsCb.checked = Boolean(src.showOrientationRings)
       orientationRingsCb.disabled = !gm
     }
+    if (lhCounterCb instanceof HTMLInputElement) {
+      lhCounterCb.checked = Boolean(src.showLhCounter)
+      lhCounterCb.disabled = !gm
+    }
+    if (starChainCb instanceof HTMLInputElement) {
+      starChainCb.checked = Boolean(src.countStarChain)
+      starChainCb.disabled = !gm
+    }
     if (roleHint) {
       roleHint.textContent =
         'Raum-Regeln gelten für alle. Speichern schließt das Fenster.'
@@ -157,6 +182,8 @@ export function setupSettingsPanel(gearHost) {
       concealAnnouncements: Boolean(s.concealAnnouncements),
       showActionStamps: Boolean(s.showActionStamps),
       showOrientationRings: Boolean(s.showOrientationRings),
+      showLhCounter: Boolean(s.showLhCounter),
+      countStarChain: Boolean(s.countStarChain),
     }
     syncUi()
     backdrop.hidden = false
@@ -240,6 +267,16 @@ export function setupSettingsPanel(gearHost) {
   orientationRingsCb?.addEventListener('change', () => {
     if (!isGmSync() || !(orientationRingsCb instanceof HTMLInputElement)) return
     if (pendingRoom) pendingRoom.showOrientationRings = orientationRingsCb.checked
+  })
+
+  lhCounterCb?.addEventListener('change', () => {
+    if (!isGmSync() || !(lhCounterCb instanceof HTMLInputElement)) return
+    if (pendingRoom) pendingRoom.showLhCounter = lhCounterCb.checked
+  })
+
+  starChainCb?.addEventListener('change', () => {
+    if (!isGmSync() || !(starChainCb instanceof HTMLInputElement)) return
+    if (pendingRoom) pendingRoom.countStarChain = starChainCb.checked
   })
 
   const offSettings = onRoomSettingsChange(() => {
